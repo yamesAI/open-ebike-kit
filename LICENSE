@@ -29,7 +29,8 @@ THIRD-PARTY (separate, NOT included in this repository):
 - VESC Tool (github.com/vedderb/vesc_tool): GNU GPL v3.0.
 - VESC hardware designs (github.com/vedderb/bldc-hardware): CC BY-SA 4.0.
 - Commercial VESC-class controllers (e.g. Flipsky): their makers' own terms.
-- PlatformIO libraries fetched at build time (Arduino-ESP32, U8g2, Unity):
+- PlatformIO libraries fetched at build time (Arduino-ESP32, Arduino-Pico, U8g2,
+  Unity) and pyserial for the dashboard:
   their own licences, not vendored here.
 We ship none of the VESC code or designs. Builders obtain the controller and
 its firmware separately and use them unmodified. Whether this separation is

@@ -15,3 +15,7 @@ item,qty,part,spec,source_ref,source_url,price,currency,notes
 14,1,Voltage divider resistors,"Charger-present sense to ESP32 ADC (scale to < 3.3 V)",,,,,Not sourced.
 15,1,Wiring and connectors,"Example: 14 AWG (~2.1 mm2) silicone battery leads < 1 m; XT60-class connectors; 22-26 AWG signals (reference figures, needs a qualified review)",,,,,"Not sourced. Wire and connector rating must exceed the fuse rating."
 16,1,Printed mounts,"cad/*.scad (PETG or ASA suggested)",,,,,Ours (MIT).
+17,1,Raspberry Pi Pico 2 (RP2350) - alternative to the ESP32 board (item 6),"Pico 2 variant: motor/PAS/brake brain, 3.3 V logic",RPi,https://www.raspberrypi.com/products/raspberry-pi-pico-2/,5,USD,"Official page says ""Available now from $5"" (loaded 2026-12-07); list price, not a quote; Mexico price not sourced."
+18,1,Raspberry Pi Zero 2 W (optional dashboard),"65 x 30 mm; UART on GPIO14/15; informational only",RPi,https://www.raspberrypi.com/products/raspberry-pi-zero-2-w/,,,"Official page loaded 2026-12-07 shows no price; left blank."
+19,1,Small display for the Pi Zero 2 W (optional),"mini-HDMI or SPI screen",,,,,Not sourced.
+20,1,microSD card (optional dashboard),"for Raspberry Pi OS",,,,,Not sourced.

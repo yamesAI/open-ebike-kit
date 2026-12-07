@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-// ESP32 display + logic board. Talks to an unmodified VESC over UART.
+// Display + logic board for ESP32 or Raspberry Pi Pico 2 (RP2350). Talks to an unmodified VESC
+// over UART. All safety cut-offs run here, never on the optional Linux dashboard.
 #include <Arduino.h>
 #include <U8g2lib.h>
 #include <Wire.h>
@@ -7,6 +8,7 @@
 #include "config.h"
 #include "controller.h"
 #include "pas.h"
+#include "telemetry.h"
 #include "vesc_proto.h"
 
 static U8G2_SH1106_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
@@ -17,10 +19,14 @@ static vesc::Decoder dec;
 static vesc::Values vals;
 static volatile uint32_t pasPulseMs = 0;
 static volatile bool pasNew = false;
-static uint32_t lastValuesMs = 0, lastLoopMs = 0, lastReqMs = 0;
+static uint32_t lastValuesMs = 0, lastLoopMs = 0, lastReqMs = 0, lastTelemMs = 0;
 static bool powerOn = false;
 static uint8_t level = 1;
 static Outputs lastOut;
+
+#ifndef IRAM_ATTR
+#define IRAM_ATTR
+#endif
 
 static void IRAM_ATTR onPas() { pasPulseMs = millis(); pasNew = true; }
 
@@ -39,7 +45,7 @@ static float speedKmh() {
 static void sendCurrent(float a) {
   uint8_t b[16];
   size_t n = vesc::packSetCurrent(a, cfg.maxMotorCurrent, b, sizeof b);
-  Serial2.write(b, n);
+  VESC_PORT.write(b, n);
 }
 
 static void draw(float spd) {
@@ -64,7 +70,18 @@ static void draw(float spd) {
 }
 
 void setup() {
-  Serial2.begin(VESC_BAUD, SERIAL_8N1, PIN_VESC_RX, PIN_VESC_TX);
+#if defined(ARDUINO_ARCH_RP2040)
+  VESC_PORT.setTX(PIN_VESC_TX); VESC_PORT.setRX(PIN_VESC_RX);
+  VESC_PORT.begin(VESC_BAUD);
+  TELEM_PORT.setTX(PIN_TELEM_TX); TELEM_PORT.setRX(PIN_TELEM_RX);
+  Wire.setSDA(PIN_OLED_SDA); Wire.setSCL(PIN_OLED_SCL);
+  Wire.begin();
+#else
+  VESC_PORT.begin(VESC_BAUD, SERIAL_8N1, PIN_VESC_RX, PIN_VESC_TX);
+  Wire.begin(PIN_OLED_SDA, PIN_OLED_SCL);
+#endif
+  TELEM_PORT.begin(TELEM_BAUD);
+  analogReadResolution(12);
   pinMode(PIN_PAS, INPUT_PULLUP);
   pinMode(PIN_BRAKE_L, INPUT_PULLUP);
   pinMode(PIN_BRAKE_R, INPUT_PULLUP);
@@ -74,7 +91,6 @@ void setup() {
   pinMode(PIN_CHARGE_EN, OUTPUT);
   digitalWrite(PIN_CHARGE_EN, LOW);
   attachInterrupt(digitalPinToInterrupt(PIN_PAS), onPas, FALLING);
-  Wire.begin(PIN_OLED_SDA, PIN_OLED_SCL);
   oled.begin();
   memset(&vals, 0, sizeof vals);
 }
@@ -82,8 +98,8 @@ void setup() {
 void loop() {
   uint32_t now = millis();
 
-  while (Serial2.available()) {
-    if (dec.feed((uint8_t)Serial2.read()) && vesc::parseValues(dec.payload(), dec.length(), vals))
+  while (VESC_PORT.available()) {
+    if (dec.feed((uint8_t)VESC_PORT.read()) && vesc::parseValues(dec.payload(), dec.length(), vals))
       lastValuesMs = now;
   }
 
@@ -109,7 +125,7 @@ void loop() {
 
   if (now - lastReqMs >= VALUES_EVERY_MS) {
     uint8_t b[8];
-    Serial2.write(b, vesc::packGetValues(b, sizeof b));
+    VESC_PORT.write(b, vesc::packGetValues(b, sizeof b));
     lastReqMs = now;
   }
 
@@ -117,7 +133,8 @@ void loop() {
   Inputs in;
   in.powerOn = powerOn;
   in.brake = brake;
-  in.chargerPresent = analogRead(PIN_CHARGER_SENSE) > CHARGER_SENSE_MIN_ADC;
+  int solarAdc = analogRead(PIN_CHARGER_SENSE);
+  in.chargerPresent = solarAdc > CHARGER_SENSE_MIN_ADC;
   in.packVoltage = vals.vIn;
   in.batteryCurrent = vals.inputCurrent;
   in.tempFet = vals.tempFet;
@@ -132,4 +149,15 @@ void loop() {
   digitalWrite(PIN_CHARGE_EN, lastOut.chargeEnable ? HIGH : LOW);
   if (powerOn) sendCurrent(lastOut.motorCurrent);  // sent every tick; VESC timeout stops the motor if we go silent
   draw(spd);
+
+  if (now - lastTelemMs >= TELEM_EVERY_MS) {   // one-way, informational only
+    Telemetry t;
+    t.ms = now; t.state = lastOut.state; t.fault = lastOut.fault; t.speedKmh = spd;
+    t.packV = vals.vIn; t.batteryA = vals.inputCurrent; t.level = level;
+    t.motorA = lastOut.motorCurrent; t.solarV = solarAdc * SOLAR_SENSE_V_PER_COUNT; t.solarW = -1;
+    char line[128];
+    size_t n = formatTelemetry(t, line, sizeof line);
+    if (n) TELEM_PORT.write((const uint8_t*)line, n);
+    lastTelemMs = now;
+  }
 }

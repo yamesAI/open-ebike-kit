@@ -60,6 +60,9 @@ Constrúyalo y úselo bajo su propio riesgo.
   caliente). La caja del controlador solo lleva el controlador; no es una pieza estructural.
 
 ## Firmware
+- Los cortes de seguridad nunca dependen del panel opcional Raspberry Pi Zero 2 W (Linux). Solo lee
+  una línea de telemetría de un solo sentido; todos los cortes ocurren en el ESP32 o el Pico 2 y en
+  el VESC. La cifra de "CO2 ahorrado" es una estimación (docs/TELEMETRY.md).
 - El firmware no se ha probado en hardware. Haga las primeras pruebas con la rueda en el aire.
 - Los interruptores de freno cortan el motor al instante; dejar de pedalear lo corta en
   aproximadamente medio segundo. Ambos dependen del software, y el software puede fallar: los frenos

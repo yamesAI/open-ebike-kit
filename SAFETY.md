@@ -47,6 +47,9 @@ at your own risk.
   carries only the controller; it is not a structural part.
 
 ## Firmware
+- Safety-critical cut-offs never depend on the optional Raspberry Pi Zero 2 W (Linux) dashboard.
+  It only reads a one-way telemetry line; all cut-offs run on the ESP32 or Pico 2 and the VESC.
+  The "CO2 saved" figure it shows is an estimate (docs/TELEMETRY.md).
 - The firmware is untested on hardware. First tests with the wheel off the ground.
 - Brake switches cut drive at once; stopping pedalling cuts it within about half a second. Both are in software, but software can fail: the
   mechanical brakes must always be able to stop the bike with the motor at full power.

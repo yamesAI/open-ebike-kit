@@ -37,6 +37,31 @@ flowchart LR
   MPPT -- "divider -> GPIO34 (sense, < 3.3 V)" --> ESP
 ```
 
+## Raspberry Pi variant
+
+Same power stage as above. The Pico 2 replaces the ESP32 one-for-one (pins in firmware/src/config.h).
+The Pi Zero 2 W dashboard is optional and only listens.
+
+```mermaid
+flowchart LR
+  BUCK["DC-DC buck 5 V\n(>= 1 A with the Pi Zero)"] -- "5V / GND" --> PICO["Pico 2 (RP2350)\nmotor/PAS/brake brain (MIT)"]
+  BUCK -- "5V / GND" --> PIZ["Pi Zero 2 W (optional)\ndashboard + ride log"]
+  PICO -- "UART0: GP0 TX -> VESC RX, GP1 RX <- VESC TX\nGND common, 115200" --- VESC["VESC-class controller"]
+  PAS["Cadence PAS"] -- "GP2" --> PICO
+  BR["Brake switches L/R"] -- "GP6 / GP7 to GND" --> PICO
+  BTN["UP GP8, DOWN GP9, POWER GP10"] --> PICO
+  PICO -- "I2C0 GP20 SDA, GP21 SCL" --> OLED["1.3 in OLED SH1106"]
+  MPPT["MPPT output divider"] -- "GP26 / ADC0 (< 3.3 V)" --> PICO
+  PICO -- "GP15 CHARGE_EN" --> REL["Charge relay / MOSFET"]
+  PICO -- "UART1 GP4 TX -> Pi GPIO15 RXD (pin 10)\nGND common, one-way telemetry" --> PIZ
+  PIZ --> SCR["Small screen (optional)"]
+```
+
+- **Safety-critical cut-offs never depend on the Linux board.** Brake, PAS stop, voltage,
+  temperature and current faults run on the Pico (or ESP32) and the VESC. The Pi Zero 2 W gets a
+  one-way telemetry line (docs/TELEMETRY.md); its TX pin is not connected to the Pico.
+- Pico 2 and Pi Zero 2 W GPIOs are 3.3 V, not 5 V tolerant: level-shift any 5 V signal.
+
 Notes
 - Signal levels: ESP32 GPIOs are 3.3 V. If the PAS sensor or VESC UART runs at 5 V, add a level
   shifter or divider. Check before connecting.

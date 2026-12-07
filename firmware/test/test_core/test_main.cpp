@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 #include <unity.h>
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 #include "controller.h"
 #include "pas.h"
+#include "telemetry.h"
 #include "vesc_proto.h"
 
 void setUp() {}
@@ -305,6 +307,21 @@ void test_set_current_clamped() {
   TEST_ASSERT_EQUAL(0, sentMilliamps(NAN, 6.0f));
 }
 
+// v1.1 telemetry line (docs/TELEMETRY.md)
+void test_telemetry_line() {
+  Telemetry t;
+  t.ms = 1234; t.state = ST_RUN; t.fault = F_NONE; t.speedKmh = -18.26f; t.packV = 48.1f;
+  t.batteryA = 3.5f; t.level = 3; t.motorA = 4.2f; t.solarV = 0; t.solarW = -1;
+  char line[128];
+  size_t n = formatTelemetry(t, line, sizeof line);
+  const char* body = "EBK,1,1234,2,0,-183,4810,350,3,420,0,-1";
+  char expect[128];
+  snprintf(expect, sizeof expect, "$%s*%02X\n", body, nmeaChecksum(body, strlen(body)));
+  TEST_ASSERT_EQUAL_STRING(expect, line);
+  TEST_ASSERT_EQUAL(strlen(expect), n);
+  TEST_ASSERT_EQUAL(0, formatTelemetry(t, line, 10));   // too small
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_power_off_is_off);
@@ -337,5 +354,6 @@ int main() {
   RUN_TEST(test_battery_cap_is_250w_at_full_pack);
   RUN_TEST(test_nan_voltage_faults);
   RUN_TEST(test_set_current_clamped);
+  RUN_TEST(test_telemetry_line);
   return UNITY_END();
 }

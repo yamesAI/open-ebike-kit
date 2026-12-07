@@ -13,15 +13,20 @@ v1 reference build (Mexico first):
 - our ESP32 display and logic board (MIT): cadence PAS assist levels, brake cut-off,
   run/charge state logic, VESC UART link
 - optional MPPT solar charging
+- Raspberry Pi variant: Pico 2 (RP2350) in place of the ESP32 (same core code), plus an optional
+  Pi Zero 2 W dashboard (speed, battery, assist, solar, ride log, CO2-saved estimate). Safety
+  cut-offs never depend on the Linux board.
 
 | Path | What |
 |---|---|
 | BOM.csv | Parts list; prices and URLs only where our research saw one |
 | docs/WIRING.md | Wiring diagram (mermaid) |
 | docs/VESC-CONFIG.md | VESC Tool setting notes (verify on hardware) |
-| firmware/ | ESP32 firmware (PlatformIO, Arduino) + native unit tests |
-| cad/ | OpenSCAD parametric mounts (display, controller box, PAS bracket) |
+| firmware/ | ESP32 / Pico 2 firmware (PlatformIO, Arduino) + native unit tests |
+| dashboard/ | Optional Pi Zero 2 W dashboard (Python) + pytest |
+| docs/TELEMETRY.md | Telemetry line protocol and CO2 estimate method |
+| cad/ | OpenSCAD parametric mounts (display, controller box, PAS bracket, Pi Zero case) |
 | BUILD-GUIDE.md | Build guide (EN); .es / .fr: safety steps translated, rest stub |
 | SAFETY.md | Hazards and open safety/legal items (SAFETY.es.md, SAFETY.fr.md: machine-assisted, need native review) |
 
-Tests: `cd firmware && pio test -e native`
+Tests: `cd firmware && pio test -e native`; `cd dashboard && python3 -m pytest tests`

@@ -42,6 +42,16 @@ pio run -e esp32dev -t upload
 ```
 Edit firmware/src/config.h first: pins, pole pairs, wheel circumference, gear ratio.
 
+## 5b. Raspberry Pi variant (optional)
+- **Pico 2 instead of the ESP32:** wire per docs/WIRING.md (Raspberry Pi variant), then
+  `pio run -e pico2 -t upload` (hold BOOTSEL when plugging in the first time). Same logic and tests.
+- **Pi Zero 2 W dashboard:** print cad/pi_zero_case.scad (base and `part="lid"`). On Raspberry Pi OS
+  enable the serial port (raspi-config: login shell over serial NO, serial hardware YES), copy
+  dashboard/, `pip install -r requirements.txt`, run `python3 dash.py --port /dev/serial0`.
+  It shows speed, battery, assist level, solar input and a ride log (CSV) with a CO2-saved
+  estimate (method and sources in docs/TELEMETRY.md; set --grid-share and --displaced-share).
+- The dashboard is informational only. Every check in section 6 must pass with it unplugged.
+
 ## 6. First power-up checklist (wheel off the ground)
 - Display shows OFF, then POWER button -> IDLE (needs the VESC to answer first).
 - Pedal: RUN, motor ramps up. Stop pedalling: motor stops within about half a second.

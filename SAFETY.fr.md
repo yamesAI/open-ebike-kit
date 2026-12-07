@@ -62,6 +62,10 @@ conformité légale ou normative. Construction et usage à vos propres risques.
   structurelle.
 
 ## Firmware
+- Les coupures de sécurité ne dépendent jamais du tableau de bord optionnel Raspberry Pi Zero 2 W
+  (Linux). Il ne fait que lire une ligne de télémétrie à sens unique ; toutes les coupures se font
+  sur l'ESP32 ou le Pico 2 et sur le VESC. Le chiffre « CO2 économisé » est une estimation
+  (docs/TELEMETRY.md).
 - Le firmware n'est pas testé sur matériel. Premiers essais roue décollée du sol.
 - Les contacteurs de frein coupent le moteur immédiatement ; arrêter de pédaler le coupe en une
   demi-seconde environ. Les deux reposent sur le logiciel, qui peut faillir : les freins mécaniques

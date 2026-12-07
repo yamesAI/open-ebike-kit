@@ -1,0 +1,49 @@
+# Telemetry line protocol v1 and CO2 estimate
+
+One-way, informational. The ESP32 or Pico 2 sends one line every 500 ms; the optional
+Pi Zero 2 W dashboard only reads it. **No safety function depends on this link or on the Linux
+board.** Brake cut-off, PAS stop, voltage, temperature and current faults all run on the
+microcontroller and the VESC.
+
+## Line format
+UART 115200 8N1, 3.3 V. ASCII, NMEA-style checksum (XOR of every byte between `$` and `*`, two
+hex digits), ends with `\n`.
+
+```
+$EBK,1,<ms>,<state>,<fault>,<speed_dkmh>,<pack_cv>,<batt_ca>,<level>,<motor_ca>,<solar_dv>,<solar_w>*HH
+```
+
+| # | Field | Unit | Notes |
+|---|---|---|---|
+| 0 | `EBK` | | tag |
+| 1 | `1` | | protocol version |
+| 2 | ms | ms | board uptime |
+| 3 | state | | 0 OFF, 1 IDLE, 2 RUN, 3 CHARGE, 4 FAULT |
+| 4 | fault | | 0 none, 1 OVER V, 2 UNDER V, 3 NO VESC, 4 SENSOR, 5 VESC FLT, 6 HOT, 7 OVER A |
+| 5 | speed | 0.1 km/h | signed (erpm sign) |
+| 6 | pack voltage | 0.01 V | |
+| 7 | battery current | 0.01 A | VESC input current |
+| 8 | assist level | | 0-5 |
+| 9 | motor current command | 0.01 A | |
+| 10 | solar (MPPT output) voltage | 0.1 V | from the charge-sense divider; 0 if not fitted |
+| 11 | solar power | W | -1 = not measured (v1 has no solar current sensor) |
+
+Example: `$EBK,1,1234,2,0,-183,4810,350,3,420,0,-1*HH` (firmware/test and dashboard/tests check it).
+
+## CO2-saved counter: an ESTIMATE
+Shown and logged as "CO2 saved (estimate)". It is not measured and not certified.
+
+```
+saved_g = km x displaced_share x car_g_per_km  -  Wh_used x grid_share x grid_g_per_Wh
+```
+
+| Parameter | Default | Source (loaded 2026-12-07) |
+|---|---|---|
+| car_g_per_km | 248.5 g/km (400 g/mile) | US EPA, "Greenhouse Gas Emissions from a Typical Passenger Vehicle": "The average passenger vehicle emits about 400 grams of CO2 per mile" (tailpipe, US fleet). https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle |
+| grid_g_per_Wh | 0.444 g/Wh (0.444 tCO2e/MWh) | SEMARNAT, Registro Nacional de Emisiones aviso (Mexico national grid factor for the 2026 COA period). https://www.gob.mx/cms/uploads/attachment/file/1081506/aviso_factor_de_emision_electrico_coa_2026.pdf |
+| displaced_share | 1.0 (user-set) | Assumption: share of e-bike km that would otherwise be driven by car. Set it honestly. |
+| grid_share | 1.0 (user-set) | Assumption: share of charge energy from the grid. 0 if charged only by solar. |
+
+Limits: the car factor is a US average, not a Mexican one; manufacturing, battery and food
+energy are ignored; Wh is pack energy (pack V x battery A), not wall energy (charger losses ignored).
+Distance comes from VESC speed, so it is only as good as the pole-pair, gear and wheel settings.

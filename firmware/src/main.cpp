@@ -12,13 +12,16 @@
 #include "vesc_proto.h"
 
 static U8G2_SH1106_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
-static const Config cfg = defaultConfig();
+static Config boardConfig() {
+  Config c = defaultConfig();
+  c.ignoreMotorTemp = IGNORE_MOTOR_TEMP;
+  return c;
+}
+static const Config cfg = boardConfig();
 static Controller ctrl(cfg);
-static Pas pas(PAS_MAGNETS, PAS_TIMEOUT_MS);
+static Pas pas(PAS_MAGNETS, PAS_TIMEOUT_MS, PAS_MAX_CADENCE_RPM, PAS_NEED_VALID);
 static vesc::Decoder dec;
 static vesc::Values vals;
-static volatile uint32_t pasPulseMs = 0;
-static volatile bool pasNew = false;
 static uint32_t lastValuesMs = 0, lastLoopMs = 0, lastReqMs = 0, lastTelemMs = 0;
 static bool powerOn = false;
 static uint8_t level = 1;
@@ -28,7 +31,8 @@ static Outputs lastOut;
 #define IRAM_ATTR
 #endif
 
-static void IRAM_ATTR onPas() { pasPulseMs = millis(); pasNew = true; }
+// Debounce and the cadence window run inside Pas::onEdge (pure core, ISR-safe).
+static void IRAM_ATTR onPas() { pas.onEdge(millis()); }
 
 static bool pressed(int pin, bool& prev) {
   bool now = digitalRead(pin) == LOW;
@@ -88,6 +92,9 @@ void setup() {
   pinMode(PIN_BTN_UP, INPUT_PULLUP);
   pinMode(PIN_BTN_DOWN, INPUT_PULLUP);
   pinMode(PIN_BTN_POWER, INPUT_PULLUP);
+  // Hardware 10 k pull-down on the relay input required (default-off / normally open).
+  // pinMode alone leaves the pad high-Z until this line runs.
+  digitalWrite(PIN_CHARGE_EN, LOW);
   pinMode(PIN_CHARGE_EN, OUTPUT);
   digitalWrite(PIN_CHARGE_EN, LOW);
   attachInterrupt(digitalPinToInterrupt(PIN_PAS), onPas, FALLING);
@@ -117,11 +124,6 @@ void loop() {
   if (pressed(PIN_BTN_POWER, pPow)) powerOn = !powerOn && lastValuesMs != 0;  // no power-on until the VESC answers
   if (pressed(PIN_BTN_UP, pUp) && level < 5) level++;
   if (pressed(PIN_BTN_DOWN, pDown) && level > 0) level--;
-
-  noInterrupts();
-  bool np = pasNew; uint32_t pt = pasPulseMs; pasNew = false;
-  interrupts();
-  if (np) pas.pulse(pt);
 
   if (now - lastReqMs >= VALUES_EVERY_MS) {
     uint8_t b[8];

@@ -46,6 +46,9 @@
 
 #define PAS_MAGNETS 8
 #define PAS_TIMEOUT_MS 500
+#define PAS_MAX_CADENCE_RPM 200
+#define PAS_NEED_VALID 3
+#define IGNORE_MOTOR_TEMP 1  // set to 0 if the hub has a motor temperature sensor
 #define CHARGER_SENSE_MIN_ADC 1500  // raw ADC above this = charger present; calibrate
 
 #define MOTOR_POLE_PAIRS 10         // set from VESC motor detection

@@ -6,7 +6,8 @@ from typing import Optional
 # US EPA: "The average passenger vehicle emits about 400 grams of CO2 per mile" (tailpipe).
 # https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle (loaded 2026-12-07)
 CAR_G_PER_KM = 400 / 1.609344  # ~248.5 g/km
-# SEMARNAT RENE aviso: Mexico national grid factor 0.444 tCO2e/MWh = 0.444 g/Wh.
+# SEMARNAT RENE aviso: interim 2024 Mexico grid factor 0.444 tCO2e/MWh = 0.444 g/Wh
+# (2026 COA period, through 30 June 2026; re-check the 2025 factor after that date).
 # https://www.gob.mx/cms/uploads/attachment/file/1081506/aviso_factor_de_emision_electrico_coa_2026.pdf (loaded 2026-12-07)
 GRID_G_PER_WH = 0.444
 

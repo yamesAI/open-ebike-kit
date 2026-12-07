@@ -20,7 +20,7 @@ $EBK,1,<ms>,<state>,<fault>,<speed_dkmh>,<pack_cv>,<batt_ca>,<level>,<motor_ca>,
 | 2 | ms | ms | board uptime |
 | 3 | state | | 0 OFF, 1 IDLE, 2 RUN, 3 CHARGE, 4 FAULT |
 | 4 | fault | | 0 none, 1 OVER V, 2 UNDER V, 3 NO VESC, 4 SENSOR, 5 VESC FLT, 6 HOT, 7 OVER A |
-| 5 | speed | 0.1 km/h | signed (erpm sign) |
+| 5 | speed | 0.1 km/h | unsigned magnitude (firmware sends fabsf) |
 | 6 | pack voltage | 0.01 V | |
 | 7 | battery current | 0.01 A | VESC input current |
 | 8 | assist level | | 0-5 |
@@ -28,7 +28,7 @@ $EBK,1,<ms>,<state>,<fault>,<speed_dkmh>,<pack_cv>,<batt_ca>,<level>,<motor_ca>,
 | 10 | solar (MPPT output) voltage | 0.1 V | from the charge-sense divider; 0 if not fitted |
 | 11 | solar power | W | -1 = not measured (v1 has no solar current sensor) |
 
-Example: `$EBK,1,1234,2,0,-183,4810,350,3,420,0,-1*HH` (firmware/test and dashboard/tests check it).
+Example: `$EBK,1,1234,2,0,183,4810,350,3,420,0,-1*HH` (firmware/test and dashboard/tests check it).
 
 ## CO2-saved counter: an ESTIMATE
 Shown and logged as "CO2 saved (estimate)". It is not measured and not certified.
@@ -40,7 +40,7 @@ saved_g = km x displaced_share x car_g_per_km  -  Wh_used x grid_share x grid_g_
 | Parameter | Default | Source (loaded 2026-12-07) |
 |---|---|---|
 | car_g_per_km | 248.5 g/km (400 g/mile) | US EPA, "Greenhouse Gas Emissions from a Typical Passenger Vehicle": "The average passenger vehicle emits about 400 grams of CO2 per mile" (tailpipe, US fleet). https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle |
-| grid_g_per_Wh | 0.444 g/Wh (0.444 tCO2e/MWh) | SEMARNAT, Registro Nacional de Emisiones aviso (Mexico national grid factor for the 2026 COA period). https://www.gob.mx/cms/uploads/attachment/file/1081506/aviso_factor_de_emision_electrico_coa_2026.pdf |
+| grid_g_per_Wh | 0.444 g/Wh (0.444 tCO2e/MWh) | SEMARNAT RENE aviso: interim *2024* national grid factor, to be used for the 2026 COA period through 30 June 2026 (the 2025 factor was not yet published). Re-check the 2025 factor after 30 June 2026. https://www.gob.mx/cms/uploads/attachment/file/1081506/aviso_factor_de_emision_electrico_coa_2026.pdf |
 | displaced_share | 1.0 (user-set) | Assumption: share of e-bike km that would otherwise be driven by car. Set it honestly. |
 | grid_share | 1.0 (user-set) | Assumption: share of charge energy from the grid. 0 if charged only by solar. |
 

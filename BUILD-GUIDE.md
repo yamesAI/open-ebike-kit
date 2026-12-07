@@ -50,6 +50,9 @@ Edit firmware/src/config.h first: pins, pole pairs, wheel circumference, gear ra
   dashboard/, `pip install -r requirements.txt`, run `python3 dash.py --port /dev/serial0`.
   It shows speed, battery, assist level, solar input and a ride log (CSV) with a CO2-saved
   estimate (method and sources in docs/TELEMETRY.md; set --grid-share and --displaced-share).
+  Power the Pi from its own 5 V regulator (BOM item 21), not from the ESP32/Pico buck.
+- Raspberry Pi OS: set a non-default user password; leave SSH and Wi-Fi off if unused (the
+  dashboard needs no network). See https://www.raspberrypi.com/documentation/computers/configuration.html
 - The dashboard is informational only. Every check in section 6 must pass with it unplugged.
 
 ## 6. First power-up checklist (wheel off the ground)

@@ -44,8 +44,8 @@ The Pi Zero 2 W dashboard is optional and only listens.
 
 ```mermaid
 flowchart LR
-  BUCK["DC-DC buck 5 V\n(>= 1 A with the Pi Zero)"] -- "5V / GND" --> PICO["Pico 2 (RP2350)\nmotor/PAS/brake brain (MIT)"]
-  BUCK -- "5V / GND" --> PIZ["Pi Zero 2 W (optional)\ndashboard + ride log"]
+  BUCK["DC-DC buck 5 V\n(item 9: ESP32 / Pico 2 only)"] -- "5V / GND" --> PICO["Pico 2 (RP2350)\nmotor/PAS/brake brain (MIT)"]
+  BUCK2["Separate 5 V buck\n(item 21, >= 1.5 A)\nDo not share with item 9"] -- "5V / GND" --> PIZ["Pi Zero 2 W (optional)\ndashboard + ride log"]
   PICO -- "UART0: GP0 TX -> VESC RX, GP1 RX <- VESC TX\nGND common, 115200" --- VESC["VESC-class controller"]
   PAS["Cadence PAS"] -- "GP2" --> PICO
   BR["Brake switches L/R"] -- "GP6 / GP7 to GND" --> PICO
@@ -61,6 +61,11 @@ flowchart LR
   temperature and current faults run on the Pico (or ESP32) and the VESC. The Pi Zero 2 W gets a
   one-way telemetry line (docs/TELEMETRY.md); its TX pin is not connected to the Pico.
 - Pico 2 and Pi Zero 2 W GPIOs are 3.3 V, not 5 V tolerant: level-shift any 5 V signal.
+- The Pi Zero 2 W has its own 5 V regulator (BOM item 21). Do not feed it from the ESP32/Pico
+  buck (item 9): a Pi boot surge or fault on a shared rail can reset the motor-control board.
+- CHARGE_EN (ESP32 GPIO13 / Pico GP15) needs a 10 k pull-down at the relay or MOSFET input, and
+  a default-off (normally open) relay, so the charge path stays open at power-up and reset.
+
 
 Notes
 - Signal levels: ESP32 GPIOs are 3.3 V. If the PAS sensor or VESC UART runs at 5 V, add a level

@@ -189,11 +189,15 @@ void test_parse_values() {
 }
 
 void test_pas_cadence() {
-  Pas pas(8, 500);
+  Pas pas(8);
+  TEST_ASSERT_EQUAL(38, pas.minPeriodMs());      // 200 rpm cap at 8 magnets
+  TEST_ASSERT_EQUAL(3, pas.needValid());
   TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(0));
-  pas.pulse(1000); pas.pulse(1125);              // 125 ms per magnet, 8 magnets = 1 s/rev
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, pas.rpm(1200));
-  TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(1700));     // timed out: pedalling stopped
+  pas.onEdge(1000); pas.onEdge(1125); pas.onEdge(1250);
+  TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(1260));     // only 2 in-window periods so far
+  pas.onEdge(1375);                              // 3rd period: 60 rpm
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, pas.rpm(1400));
+  TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(1375 + 501));  // timed out: pedalling stopped
 }
 
 static int32_t sentMilliamps(float amps, float maxAmps) {
@@ -213,21 +217,101 @@ void test_negative_speed_still_capped() {
 
 // MN-2
 void test_pas_rejects_bounce() {
-  Pas pas(8, 500);
-  pas.pulse(1000); pas.pulse(1001); pas.pulse(1002);   // bounce only: one valid pulse
+  Pas pas(8);
+  pas.onEdge(1000); pas.onEdge(1001); pas.onEdge(1002);  // bounce only
   TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(1010));
-  pas.pulse(1125); pas.pulse(1126);                     // real pulse then bounce
-  TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, pas.rpm(1130));
+  pas.onEdge(1125); pas.onEdge(1250); pas.onEdge(1375);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, pas.rpm(1400));
 }
 
-void test_pas_bounce_gives_no_assist() {
-  Pas pas(8, 500);
-  for (uint32_t t = 1000; t < 1010; ++t) pas.pulse(t);  // 1 ms EMI burst
+// Mimic main.cpp: onEdge from the ISR at every edge, Controller::step only on a 50 ms tick.
+// The 6.00 A in QC Re-run 1 was the motor-current command at assist 5; batteryCurrent in the
+// fixture is 3 A, so the 4.58 A battery cap is not engaged. These tests require assist = 0 A.
+static Outputs loopPas(Controller& c, Pas& pas, uint32_t t0, uint32_t t1, uint32_t edgeEvery) {
+  Outputs o = c.step(riding(), 0);
+  o.motorCurrent = 0;
+  for (uint32_t t = t0; t <= t1; ++t) {
+    if (edgeEvery && (t - t0) % edgeEvery == 0) pas.onEdge(t);
+    if ((t - t0) % 50 == 0) {
+      Inputs in = riding();
+      in.cadenceRpm = pas.rpm(t);
+      o = c.step(in, 50);
+    }
+  }
+  return o;
+}
+
+// MN-2: QC 1 ms and 25 ms noise streams, sampled the way main.cpp used to (one rpm() per 50 ms).
+void test_pas_1ms_noise_no_assist() {
+  Pas pas(8);
   Controller c(defaultConfig());
-  Inputs in = riding(); in.cadenceRpm = pas.rpm(1010);
-  Outputs o = c.step(in, 50);
+  Outputs o = loopPas(c, pas, 1000, 3000, 1);
   TEST_ASSERT_EQUAL(ST_IDLE, o.state);
   TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+void test_pas_25ms_noise_no_assist() {
+  Pas pas(8);
+  Controller c(defaultConfig());
+  Outputs o = loopPas(c, pas, 1000, 3000, 25);   // 25 ms is above debounce, below min period (38 ms)
+  TEST_ASSERT_EQUAL(ST_IDLE, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+  TEST_ASSERT_EQUAL(0, pas.validCount());        // each 25 ms edge reset the streak
+}
+
+void test_pas_single_spike_no_assist() {
+  Pas pas(8);
+  Controller c(defaultConfig());
+  pas.onEdge(1000);                              // one stray pulse
+  Outputs o = loopPas(c, pas, 1000, 2000, 0);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+  TEST_ASSERT_EQUAL(0, pas.validCount());
+}
+
+void test_pas_timeout_drops_assist() {
+  Pas pas(8);
+  Controller c(defaultConfig());
+  Outputs o = loopPas(c, pas, 1000, 2000, 125);  // 60 rpm, enough time for 3 periods + ramp
+  TEST_ASSERT_EQUAL(ST_RUN, o.state);
+  TEST_ASSERT_TRUE(o.motorCurrent > 0);
+  // no further edges; ticks past maxPeriod (500 ms) must drop to 0 A
+  o = loopPas(c, pas, 2000, 2700, 0);
+  TEST_ASSERT_EQUAL(ST_IDLE, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+void test_pas_real_cadence_through_loop() {
+  Pas pas(8);
+  Controller c(defaultConfig());
+  Outputs o = loopPas(c, pas, 1000, 2500, 125);
+  TEST_ASSERT_EQUAL(ST_RUN, o.state);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 6.0f, o.motorCurrent);  // motor command at assist 5
+}
+
+// I-5
+void test_nan_speed_and_cadence_fault() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.speedKmh = NAN;
+  TEST_ASSERT_EQUAL(F_SENSOR, c.step(in, 50).fault);
+  in = riding(); in.cadenceRpm = NAN;
+  TEST_ASSERT_EQUAL(F_SENSOR, c.step(in, 50).fault);
+}
+
+void test_motor_temp_derate_band() {
+  Config cfg = defaultConfig();
+  cfg.ignoreMotorTemp = false;
+  Controller c(cfg);
+  Inputs in = riding(); in.tempMotor = 90.0f;    // halfway 80..100
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.0f, runFor(c, in, 40).motorCurrent);
+}
+
+void test_ignore_motor_temp_flag() {
+  Controller c(defaultConfig());                 // ignoreMotorTemp defaults true
+  Inputs in = riding(); in.tempMotor = 150.0f;
+  TEST_ASSERT_EQUAL(ST_RUN, c.step(in, 50).state);
+  Config cfg = defaultConfig(); cfg.ignoreMotorTemp = false;
+  Controller c2(cfg);
+  TEST_ASSERT_EQUAL(F_OVERTEMP, c2.step(in, 50).fault);
 }
 
 // MN-3
@@ -243,7 +327,8 @@ void test_fet_temp_derates_then_faults() {
 }
 
 void test_motor_temp_faults() {
-  Controller c(defaultConfig());
+  Config cfg = defaultConfig(); cfg.ignoreMotorTemp = false;
+  Controller c(cfg);
   Inputs in = riding(); in.tempMotor = 100.0f;
   TEST_ASSERT_EQUAL(F_OVERTEMP, c.step(in, 50).fault);
 }
@@ -310,11 +395,11 @@ void test_set_current_clamped() {
 // v1.1 telemetry line (docs/TELEMETRY.md)
 void test_telemetry_line() {
   Telemetry t;
-  t.ms = 1234; t.state = ST_RUN; t.fault = F_NONE; t.speedKmh = -18.26f; t.packV = 48.1f;
+  t.ms = 1234; t.state = ST_RUN; t.fault = F_NONE; t.speedKmh = 18.26f; t.packV = 48.1f;
   t.batteryA = 3.5f; t.level = 3; t.motorA = 4.2f; t.solarV = 0; t.solarW = -1;
   char line[128];
   size_t n = formatTelemetry(t, line, sizeof line);
-  const char* body = "EBK,1,1234,2,0,-183,4810,350,3,420,0,-1";
+  const char* body = "EBK,1,1234,2,0,183,4810,350,3,420,0,-1";
   char expect[128];
   snprintf(expect, sizeof expect, "$%s*%02X\n", body, nmeaChecksum(body, strlen(body)));
   TEST_ASSERT_EQUAL_STRING(expect, line);
@@ -344,7 +429,14 @@ int main() {
   RUN_TEST(test_pas_cadence);
   RUN_TEST(test_negative_speed_still_capped);
   RUN_TEST(test_pas_rejects_bounce);
-  RUN_TEST(test_pas_bounce_gives_no_assist);
+  RUN_TEST(test_pas_1ms_noise_no_assist);
+  RUN_TEST(test_pas_25ms_noise_no_assist);
+  RUN_TEST(test_pas_single_spike_no_assist);
+  RUN_TEST(test_pas_timeout_drops_assist);
+  RUN_TEST(test_pas_real_cadence_through_loop);
+  RUN_TEST(test_nan_speed_and_cadence_fault);
+  RUN_TEST(test_motor_temp_derate_band);
+  RUN_TEST(test_ignore_motor_temp_flag);
   RUN_TEST(test_fet_temp_derates_then_faults);
   RUN_TEST(test_motor_temp_faults);
   RUN_TEST(test_vesc_fault_code_faults);

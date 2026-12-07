@@ -14,6 +14,7 @@ Config defaultConfig() {
   c.fetCutoffC = 85.0f;
   c.motorDerateC = 80.0f;
   c.motorCutoffC = 100.0f;
+  c.ignoreMotorTemp = true;
   c.rampAmpsPerS = 10.0f;
   c.minCadenceRpm = 10.0f;
   c.taperStartKmh = 22.0f;
@@ -61,7 +62,8 @@ Outputs Controller::step(const Inputs& in, uint32_t dtMs) {
   if (in.msSinceValues > cfg_.commsTimeoutMs) return trip(F_COMMS);
   if (in.packVoltage > cfg_.vMax + cfg_.vTol) return trip(F_OVERVOLT);
   if (in.vescFault != 0) return trip(F_VESC);
-  if (in.tempFet >= cfg_.fetCutoffC || in.tempMotor >= cfg_.motorCutoffC) return trip(F_OVERTEMP);
+  if (in.tempFet >= cfg_.fetCutoffC) return trip(F_OVERTEMP);
+  if (!cfg_.ignoreMotorTemp && in.tempMotor >= cfg_.motorCutoffC) return trip(F_OVERTEMP);
   if (in.batteryCurrent > cfg_.batteryCurrentFault) return trip(F_OVERCURRENT);
 
   if (in.chargerPresent) {     // never drive the motor while charging
@@ -80,7 +82,8 @@ Outputs Controller::step(const Inputs& in, uint32_t dtMs) {
   float target = cfg_.maxMotorCurrent * lvl / cfg_.levels;
   target *= derate(speed, cfg_.taperStartKmh, cfg_.speedLimitKmh);
   target *= derate(in.tempFet, cfg_.fetDerateC, cfg_.fetCutoffC);
-  target *= derate(in.tempMotor, cfg_.motorDerateC, cfg_.motorCutoffC);
+  if (!cfg_.ignoreMotorTemp)
+    target *= derate(in.tempMotor, cfg_.motorDerateC, cfg_.motorCutoffC);
   if (in.batteryCurrent > cfg_.batteryCurrentLimit && current_ > 0) {
     float capped = current_ * cfg_.batteryCurrentLimit / in.batteryCurrent;
     if (capped < target) target = capped;

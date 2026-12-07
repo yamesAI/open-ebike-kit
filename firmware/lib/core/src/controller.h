@@ -20,6 +20,7 @@ struct Config {
   float fetCutoffC;         // ...to a latched FAULT here
   float motorDerateC;
   float motorCutoffC;
+  bool ignoreMotorTemp;  // true when the hub has no motor temp sensor
   float rampAmpsPerS;       // ramp up only; cut-offs are immediate
   float minCadenceRpm;      // below this = not pedalling
   float taperStartKmh;      // assist reduces linearly from here...

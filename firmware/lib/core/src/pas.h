@@ -1,33 +1,75 @@
 // SPDX-License-Identifier: MIT
-// Cadence PAS: converts magnet pulse times to crank rpm.
-// Pulses closer than minIntervalMs are rejected as bounce/EMI (20 ms at 8 magnets
-// = 375 rpm, far above any real cadence).
+// Cadence PAS. All filtering lives here so the ISR and the 50 ms loop stay testable.
+//
+// onEdge() is ISR-safe (integers only):
+//   - edges closer than debounceMs (20 ms) to the last accepted edge are ignored (bounce)
+//   - any accepted edge whose period is outside [minPeriod, maxPeriod] resets the streak
+//   - assist (a non-zero rpm) needs needValid consecutive in-window periods
+//   - rpm() is 0 if no accepted edge has arrived within maxPeriod (pedalling stopped)
+// minPeriod is set from maxCadenceRpm (default 200 rpm). At 8 magnets that is 38 ms.
 #pragma once
 #include <stdint.h>
 
 class Pas {
  public:
-  Pas(uint8_t magnets, uint32_t timeoutMs, uint32_t minIntervalMs = 20)
-      : magnets_(magnets), timeoutMs_(timeoutMs), minIntervalMs_(minIntervalMs), last_(0), interval_(0), have_(false) {}
-  void pulse(uint32_t nowMs) {
+  explicit Pas(uint8_t magnets, uint32_t maxPeriodMs = 500, uint16_t maxCadenceRpm = 200,
+               uint8_t needValid = 3, uint32_t debounceMs = 20)
+      : magnets_(magnets),
+        maxPeriodMs_(maxPeriodMs),
+        debounceMs_(debounceMs),
+        needValid_(needValid),
+        minPeriodMs_(0),
+        last_(0),
+        interval_(0),
+        valid_(0),
+        have_(false) {
+    uint32_t den = (uint32_t)maxCadenceRpm * magnets;
+    minPeriodMs_ = den ? (60000u + den - 1u) / den : maxPeriodMs;  // ceil
+    if (minPeriodMs_ <= debounceMs_) minPeriodMs_ = debounceMs_ + 1;
+  }
+
+  // Call from the PAS ISR on every falling edge. Returns true if the edge was accepted.
+  bool onEdge(uint32_t nowMs) {
     if (have_) {
       uint32_t d = nowMs - last_;
-      if (d < minIntervalMs_) return;   // bounce: ignore, keep the last good pulse
+      if (d < debounceMs_) return false;          // bounce / EMI: ignore, do not reset
+      last_ = nowMs;
+      if (d < minPeriodMs_ || d > maxPeriodMs_) {  // out of cadence window: start over
+        valid_ = 0;
+        interval_ = 0;
+        return true;
+      }
       interval_ = d;
+      if (valid_ < 255) valid_ = (uint8_t)(valid_ + 1);
+      return true;
     }
     last_ = nowMs;
     have_ = true;
+    valid_ = 0;
+    interval_ = 0;
+    return true;
   }
-  // 0 when no pulse within timeoutMs (pedalling stopped) or fewer than two valid pulses.
+
+  // 0 until needValid in-window periods, and 0 once maxPeriod has passed with no edge.
   float rpm(uint32_t nowMs) const {
-    if (!have_ || interval_ == 0 || nowMs - last_ > timeoutMs_ || interval_ > timeoutMs_) return 0.0f;
+    if (!have_ || valid_ < needValid_ || interval_ == 0) return 0.0f;
+    if (nowMs - last_ > maxPeriodMs_) return 0.0f;
     return 60000.0f / ((float)interval_ * magnets_);
   }
+
+  uint32_t minPeriodMs() const { return minPeriodMs_; }
+  uint32_t maxPeriodMs() const { return maxPeriodMs_; }
+  uint8_t needValid() const { return needValid_; }
+  uint8_t validCount() const { return valid_; }
+
  private:
   uint8_t magnets_;
-  uint32_t timeoutMs_;
-  uint32_t minIntervalMs_;
-  uint32_t last_;
-  uint32_t interval_;
-  bool have_;
+  uint32_t maxPeriodMs_;
+  uint32_t debounceMs_;
+  uint8_t needValid_;
+  uint32_t minPeriodMs_;
+  volatile uint32_t last_;
+  volatile uint32_t interval_;
+  volatile uint8_t valid_;
+  volatile bool have_;
 };

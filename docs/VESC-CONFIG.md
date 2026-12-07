@@ -24,7 +24,13 @@ and VESC Tool as published by their project (GPL v3), unmodified. We ship none o
    - MOSFET temp cutoff start 70 C, end 85 C (ESP32 mirrors this: derate from 70 C, FAULT at 85 C)
    - Motor temp cutoff start 80 C, end 100 C, if the hub has a temperature sensor (ESP32: derate
      from 80 C, FAULT at 100 C)
-   Any nonzero VESC fault code latches FAULT on the ESP32 until power is cycled.
+   Any nonzero VESC fault code latches FAULT on the ESP32/Pico until power is cycled.
+   Set the VESC minimum input voltage (battery cutoff end) *below* 39 V, for example 36 V
+   (about 2.8 V/cell), so a flat pack does not raise a VESC under-voltage fault that would
+   block the kit's CHARGE path. The firmware still faults at 39 V when not charging.
+   Motor temperature: firmware flag IGNORE_MOTOR_TEMP (config.h) defaults to 1 (ignore). Set
+   it to 0 when the hub has a motor temperature sensor; otherwise an open or absent sensor
+   can trip a false HOT fault.
 4. Battery cut-offs for 13S Li-ion:
    - Battery type: Li-ion, cells in series: 13
    - Battery voltage cut-off start: about 41.6 V (3.2 V/cell); cut-off end: about 39.0 V (3.0 V/cell)

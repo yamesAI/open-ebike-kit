@@ -6,9 +6,9 @@ def line(body):
 
 
 def test_parses_firmware_line():
-    s = parse(line("EBK,1,1234,2,0,-183,4810,350,3,420,0,-1"))
+    s = parse(line("EBK,1,1234,2,0,183,4810,350,3,420,0,-1"))
     assert s.ms == 1234 and s.state == "RUN" and s.fault == ""
-    assert s.speed_kmh == -18.3 and s.pack_v == 48.1 and s.battery_a == 3.5
+    assert s.speed_kmh == 18.3 and s.pack_v == 48.1 and s.battery_a == 3.5
     assert s.level == 3 and s.motor_a == 4.2 and s.solar_v == 0 and s.solar_w is None
 
 

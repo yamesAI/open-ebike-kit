@@ -45,7 +45,7 @@ def main(argv=None) -> int:
         w = csv.writer(fh)
         w.writerow(FIELDS)
         while True:
-            s = parse(port.readline().decode("ascii", "replace"))
+            s = parse(port.read_until(expected=b"\n", size=128).decode("ascii", "replace"))
             if s is None:
                 continue
             ride.add(s.ms, s.speed_kmh, s.pack_v, s.battery_a)

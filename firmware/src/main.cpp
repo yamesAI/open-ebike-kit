@@ -5,9 +5,14 @@
 #include <U8g2lib.h>
 #include <Wire.h>
 #include <math.h>
+#if defined(ARDUINO_ARCH_ESP32)
+#include <esp_task_wdt.h>
+#endif
 #include "config.h"
 #include "controller.h"
 #include "pas.h"
+#include "brakes.h"
+#include "watchdog.h"
 #include "telemetry.h"
 #include "vesc_proto.h"
 
@@ -99,6 +104,19 @@ void setup() {
   digitalWrite(PIN_CHARGE_EN, LOW);
   attachInterrupt(digitalPinToInterrupt(PIN_PAS), onPas, FALLING);
   oled.begin();
+#if defined(ARDUINO_ARCH_RP2040)
+  rp2040.wdt_begin(WDT_TIMEOUT_MS);
+#elif defined(ARDUINO_ARCH_ESP32)
+  {
+    esp_task_wdt_config_t wdt = {
+      .timeout_ms = WDT_TIMEOUT_MS,
+      .idle_core_mask = 0,   // only the main loop; idle tasks must not keep us alive
+      .trigger_panic = true,
+    };
+    if (esp_task_wdt_reconfigure(&wdt) != ESP_OK) esp_task_wdt_init(&wdt);
+    esp_task_wdt_add(NULL);
+  }
+#endif
   memset(&vals, 0, sizeof vals);
 }
 
@@ -110,7 +128,8 @@ void loop() {
       lastValuesMs = now;
   }
 
-  bool brake = digitalRead(PIN_BRAKE_L) == LOW || digitalRead(PIN_BRAKE_R) == LOW;
+  // NC: HIGH (open or unplugged, pull-up) = braking. LOW (closed to GND) = released.
+  bool brake = brakeActiveNc(digitalRead(PIN_BRAKE_L) == HIGH, digitalRead(PIN_BRAKE_R) == HIGH);
   if (brake && lastOut.motorCurrent > 0) {   // brake cut-off: do not wait for the loop tick
     sendCurrent(0);
     lastOut.motorCurrent = 0;
@@ -142,7 +161,10 @@ void loop() {
   in.tempFet = vals.tempFet;
   in.tempMotor = vals.tempMotor;
   in.vescFault = vals.fault;
-  in.cadenceRpm = pas.rpm(now);
+  noInterrupts();
+  Pas::View pasView = pas.view();
+  interrupts();
+  in.cadenceRpm = pas.rpmFrom(pasView, now);
   in.speedKmh = spd;
   in.assistLevel = level;
   in.msSinceValues = lastValuesMs ? now - lastValuesMs : 0xFFFFFFFFu;
@@ -151,6 +173,11 @@ void loop() {
   digitalWrite(PIN_CHARGE_EN, lastOut.chargeEnable ? HIGH : LOW);
   if (powerOn) sendCurrent(lastOut.motorCurrent);  // sent every tick; VESC timeout stops the motor if we go silent
   draw(spd);
+#if defined(ARDUINO_ARCH_RP2040)
+  rp2040.wdt_reset();
+#elif defined(ARDUINO_ARCH_ESP32)
+  esp_task_wdt_reset();
+#endif
 
   if (now - lastTelemMs >= TELEM_EVERY_MS) {   // one-way, informational only
     Telemetry t;

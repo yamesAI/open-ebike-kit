@@ -20,7 +20,10 @@
    - L'écran affiche OFF ; le bouton POWER passe en IDLE (le VESC doit répondre d'abord).
    - En pédalant : RUN, le moteur monte en douceur. À l'arrêt du pédalage : arrêt en une
      demi-seconde environ.
-   - En serrant chaque frein en pédalant : le moteur s'arrête aussitôt.
+   - En serrant chaque frein en pédalant : le moteur s'arrête aussitôt. Débranchez un
+     connecteur de frein (fil ouvert) : le moteur doit aussi s'arrêter (sécurité, normalement fermé).
+   - Réglez IGNORE_MOTOR_TEMP=0 si un capteur de température moteur est monté (config.h ; la
+     valeur par défaut est 1 pour cette nomenclature).
    - Débranchez l'ESP32 (ou son UART) moteur en marche : le moteur doit s'arrêter via le délai de
      l'app VESC.
    - Débranchez l'UART du VESC : FAULT « NO VESC », le moteur s'arrête. Éteindre puis rallumer pour

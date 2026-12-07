@@ -14,8 +14,8 @@ conformité légale ou normative. Construction et usage à vos propres risques.
   une batterie en charge.
 - Tous les interrupteurs, fusibles, relais et convertisseurs côté batterie doivent être prévus pour
   au moins 60 V CC.
-- Le contrôleur doit être prévu pour une tension supérieure à la tension de pleine charge, avec une
-  marge pour la régénération et les pics.
+- Le contrôleur doit être prévu pour 60 V ou plus (54,6 V en pleine charge plus une marge pour la
+  régénération et les pics).
 - Fusible, câbles et connecteurs : valeurs de référence (exemple seulement, **à faire revoir par une
   personne qualifiée**) : le courant batterie est limité à 4,58 A (250 W / 54,6 V). Exemple : fusible
   principal 15 A prévu pour au moins 60 V CC (beaucoup de fusibles automobiles à lame ne tiennent que
@@ -67,6 +67,11 @@ conformité légale ou normative. Construction et usage à vos propres risques.
   sur l'ESP32 ou le Pico 2 et sur le VESC. Le chiffre « CO2 économisé » est une estimation
   (docs/TELEMETRY.md).
 - Le firmware n'est pas testé sur matériel. Premiers essais roue décollée du sol.
-- Les contacteurs de frein coupent le moteur immédiatement ; arrêter de pédaler le coupe en une
-  demi-seconde environ. Les deux reposent sur le logiciel, qui peut faillir : les freins mécaniques
-  doivent toujours pouvoir arrêter le vélo moteur à pleine puissance.
+- Les contacteurs de frein sont normalement fermés et coupent le moteur immédiatement : un fil
+  ouvert ou un levier débranché est lu comme un freinage (0 A). Arrêter de pédaler coupe le moteur
+  en une demi-seconde environ. Les coupures reposent sur le logiciel, qui peut faillir : les freins
+  mécaniques doivent toujours pouvoir arrêter le vélo moteur à pleine puissance. Un watchdog
+  matériel sur l'ESP32 ou le Pico 2 redémarre la carte si la boucle principale se fige ; le délai
+  de l'app VESC est une seconde couche.
+- Réglez IGNORE_MOTOR_TEMP=0 si un capteur de température moteur est monté (config.h ; la valeur
+  par défaut est 1 pour cette nomenclature) et activez la coupure thermique moteur dans le VESC.

@@ -56,4 +56,5 @@
 #define HUB_GEAR_RATIO 1.0f         // erpm/pole-pairs is rotor rpm; set internal gear ratio for geared hubs
 
 #define LOOP_MS 50
+#define WDT_TIMEOUT_MS 1000  // hardware WDT; pet only after a completed loop tick
 #define VALUES_EVERY_MS 200

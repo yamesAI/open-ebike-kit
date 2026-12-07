@@ -19,7 +19,8 @@ diameter, controller size), render, export STL, print in PETG or ASA.
 1. Replace the rear wheel with the hub-motor wheel. Fit torque arms. Route the motor cable along the
    chain stay with slack for wheel removal.
 2. Fit the PAS magnet disc on the crank (bottom-bracket side) and the sensor bracket on the frame.
-3. Replace brake levers with the cut-off levers (or fit switches on existing levers).
+3. Fit normally-closed brake-cut switches (or rewire kit levers as NC): closed to GND when
+   released; an open wire or unplugged lever must read as braking.
 4. Mount the pack and controller box low and central; strap the box to the frame.
 5. Clamp the display mount on the handlebar.
 
@@ -58,12 +59,15 @@ Edit firmware/src/config.h first: pins, pole pairs, wheel circumference, gear ra
 ## 6. First power-up checklist (wheel off the ground)
 - Display shows OFF, then POWER button -> IDLE (needs the VESC to answer first).
 - Pedal: RUN, motor ramps up. Stop pedalling: motor stops within about half a second.
-- Pull each brake lever while pedalling: motor stops at once.
+- Pull each brake lever while pedalling: motor stops at once. Unplug one brake connector
+  (open line): the motor must also stop (NC fail-safe).
 - Assist UP/DOWN changes power; level 0 = no assist.
 - Unplug the VESC UART: FAULT "NO VESC", motor stops. Power cycle to clear.
 - With the optional MPPT: charger present -> CHARGE, no drive while charging (also allowed on a
   flat pack under 39 V).
-- In VESC Tool, confirm battery current max 4.58 A and the MOSFET / motor temperature cut-offs are set.
+- In VESC Tool, confirm battery current max 4.58 A and the MOSFET temperature cut-offs are set.
+  Set IGNORE_MOTOR_TEMP=0 if a motor temperature sensor is fitted (config.h; the default is 1
+  for this BOM) and enable the VESC motor-temp cutoff. Leave the default at 1 if there is no sensor.
 - Unplug the ESP32 (or its UART) while the motor runs: the motor must stop by the VESC app timeout.
 - Spin the wheel and check the displayed speed matches a bike computer or GPS; fix pole pairs,
   gear ratio and wheel circumference if not (otherwise the 25 km/h taper is wrong).

@@ -5,6 +5,8 @@
 #include <string.h>
 #include "controller.h"
 #include "pas.h"
+#include "brakes.h"
+#include "watchdog.h"
 #include "telemetry.h"
 #include "vesc_proto.h"
 
@@ -407,6 +409,47 @@ void test_telemetry_line() {
   TEST_ASSERT_EQUAL(0, formatTelemetry(t, line, 10));   // too small
 }
 
+
+// I-1: NC brake — open / unplugged line reads as braking (0 A).
+void test_open_brake_line_gives_zero_current() {
+  TEST_ASSERT_FALSE(brakeActiveNc(false, false));   // both closed to GND: not braking
+  TEST_ASSERT_TRUE(brakeActiveNc(true, false));     // left open / unplugged
+  TEST_ASSERT_TRUE(brakeActiveNc(false, true));
+  TEST_ASSERT_TRUE(brakeActiveNc(true, true));
+  Controller c(defaultConfig());
+  Outputs o = runFor(c, riding(), 40);
+  TEST_ASSERT_TRUE(o.motorCurrent > 0);
+  Inputs in = riding();
+  in.brake = brakeActiveNc(true, false);            // cut or unplugged left lever
+  o = c.step(in, 1);
+  TEST_ASSERT_EQUAL(ST_IDLE, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+// I-1: a stalled main loop leaves the watchdog unfed (software model of the hardware WDT).
+void test_stalled_loop_leaves_watchdog_unfed() {
+  Watchdog w(1000);
+  TEST_ASSERT_FALSE(w.expired(50));                 // not started
+  w.begin(0);
+  for (uint32_t t = 0; t <= 200; t += 50) w.pet(t); // healthy 50 ms ticks
+  TEST_ASSERT_FALSE(w.expired(200 + 1000));
+  TEST_ASSERT_TRUE(w.expired(200 + 1001));          // stalled after the last pet
+  w.pet(200 + 1001);
+  TEST_ASSERT_FALSE(w.expired(200 + 1500));
+}
+
+// I-14: rpmFrom uses a snapshot, not a live racy read of the four fields.
+void test_pas_rpm_from_snapshot() {
+  Pas pas(8);
+  pas.onEdge(1000); pas.onEdge(1125); pas.onEdge(1250); pas.onEdge(1375);
+  Pas::View v = pas.view();
+  TEST_ASSERT_TRUE(v.have);
+  TEST_ASSERT_EQUAL(3, v.valid);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, pas.rpmFrom(v, 1400));
+  TEST_ASSERT_EQUAL_FLOAT(0, pas.rpmFrom(v, 1375 + 501));
+}
+
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_power_off_is_off);
@@ -437,6 +480,9 @@ int main() {
   RUN_TEST(test_nan_speed_and_cadence_fault);
   RUN_TEST(test_motor_temp_derate_band);
   RUN_TEST(test_ignore_motor_temp_flag);
+  RUN_TEST(test_open_brake_line_gives_zero_current);
+  RUN_TEST(test_stalled_loop_leaves_watchdog_unfed);
+  RUN_TEST(test_pas_rpm_from_snapshot);
   RUN_TEST(test_fet_temp_derates_then_faults);
   RUN_TEST(test_motor_temp_faults);
   RUN_TEST(test_vesc_fault_code_faults);

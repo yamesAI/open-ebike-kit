@@ -20,7 +20,10 @@
    - La pantalla muestra OFF; el botón POWER pasa a IDLE (el VESC debe responder primero).
    - Al pedalear: RUN y el motor acelera suave. Al dejar de pedalear: se detiene en aprox. medio
      segundo.
-   - Al apretar cada freno mientras pedalea: el motor se detiene al instante.
+   - Al apretar cada freno mientras pedalea: el motor se detiene al instante. Desconecte un
+     conector de freno (línea abierta): el motor también debe parar (fallo seguro, normal-cerrado).
+   - Ponga IGNORE_MOTOR_TEMP=0 si hay un sensor de temperatura del motor (config.h; el valor por
+     defecto es 1 en esta lista de materiales).
    - Desconecte el ESP32 (o su UART) con el motor girando: el motor debe parar por el tiempo límite
      de la app del VESC.
    - Desconecte el UART del VESC: FAULT "NO VESC" y el motor se detiene. Apague y encienda para

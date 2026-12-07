@@ -24,8 +24,8 @@ flowchart LR
   BUCK -- "5V / GND" --> ESP["ESP32 logic board (MIT)"]
   VESC -- "UART TX -> GPIO16 (RX2)\nUART RX <- GPIO17 (TX2)\nGND common, 115200 baud" --- ESP
   PAS["Cadence PAS, 8 magnets\n(5 V/GND/signal)"] -- "signal -> GPIO27" --> ESP
-  BRL["Brake lever switch L"] -- "GPIO25 to GND when pulled" --> ESP
-  BRR["Brake lever switch R"] -- "GPIO26 to GND when pulled" --> ESP
+  BRL["Brake NC L: closed to GND when released;\nopen or unplugged = brake"] -- "GPIO25" --> ESP
+  BRR["Brake NC R"] -- "GPIO26" --> ESP
   BTN["Remote: UP GPIO32, DOWN GPIO33,\nPOWER GPIO14 (to GND)"] --> ESP
   ESP -- "I2C SDA GPIO21, SCL GPIO22, 3V3, GND" --> OLED["1.3 in OLED SH1106"]
   subgraph SOLAR["Optional solar charging"]
@@ -48,7 +48,7 @@ flowchart LR
   BUCK2["Separate 5 V buck\n(item 21, >= 1.5 A)\nDo not share with item 9"] -- "5V / GND" --> PIZ["Pi Zero 2 W (optional)\ndashboard + ride log"]
   PICO -- "UART0: GP0 TX -> VESC RX, GP1 RX <- VESC TX\nGND common, 115200" --- VESC["VESC-class controller"]
   PAS["Cadence PAS"] -- "GP2" --> PICO
-  BR["Brake switches L/R"] -- "GP6 / GP7 to GND" --> PICO
+  BR["Brake NC L/R: closed to GND when released;\nopen or unplugged = brake"] -- "GP6 / GP7" --> PICO
   BTN["UP GP8, DOWN GP9, POWER GP10"] --> PICO
   PICO -- "I2C0 GP20 SDA, GP21 SCL" --> OLED["1.3 in OLED SH1106"]
   MPPT["MPPT output divider"] -- "GP26 / ADC0 (< 3.3 V)" --> PICO
@@ -70,10 +70,10 @@ flowchart LR
 Notes
 - Signal levels: ESP32 GPIOs are 3.3 V. If the PAS sensor or VESC UART runs at 5 V, add a level
   shifter or divider. Check before connecting.
-- Common ground between VESC, buck, ESP32 and sensors.
+- Common ground between the VESC, the logic-board buck (BOM item 9), the Pi Zero 5 V buck (BOM item 21), the ESP32 or Pico 2, the Pi Zero 2 W, and the sensors.
 - The charge sense divider must keep GPIO34 under 3.3 V at the highest MPPT output voltage.
 - Charge only through the BMS charge port. The MPPT's own CV setting (54.6 V) is the primary
   limit; the ESP32 CHARGE_EN cut is a second layer, not a replacement.
-- Brake switches are normally open (open = not braked): a cut brake wire is not detected. Check
-  both levers before every ride; normally-closed switches with a continuity check are a v2 item.
+- Brake switches are normally-closed (closed to GND when the lever is released, INPUT_PULLUP).
+  An open wire or unplugged lever reads as braking and commands 0 A. Check both levers before every ride.
 - Pin numbers match firmware/src/config.h.

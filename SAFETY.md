@@ -9,7 +9,7 @@ at your own risk.
   can weld tools, start fires and burn skin. Insulate tools, fit the main fuse first, work with the
   switch off, never work on a charging pack.
 - All switches, fuses, relays and converters on the pack side must be DC rated for at least 60 V.
-- The controller must be rated above the full-charge voltage with margin for regen and spikes.
+- The controller must be rated for 60 V or more (54.6 V full pack plus margin for regen and spikes).
 - Fuse, wire and connectors: reference figures (example only, **needs a qualified review**): battery current
   is capped at 4.58 A (250 W / 54.6 V). Example: main fuse 15 A with a DC voltage rating of at least
   60 V (many common automotive blade fuses are rated only 32 V DC: not suitable); battery leads
@@ -51,5 +51,10 @@ at your own risk.
   It only reads a one-way telemetry line; all cut-offs run on the ESP32 or Pico 2 and the VESC.
   The "CO2 saved" figure it shows is an estimate (docs/TELEMETRY.md).
 - The firmware is untested on hardware. First tests with the wheel off the ground.
-- Brake switches cut drive at once; stopping pedalling cuts it within about half a second. Both are in software, but software can fail: the
-  mechanical brakes must always be able to stop the bike with the motor at full power.
+- Brake switches are normally-closed and cut drive at once: an open wire or unplugged lever
+  reads as braking (0 A). Stopping pedalling cuts drive within about half a second. Cut-offs are
+  in software, but software can fail: the mechanical brakes must always be able to stop the bike
+  with the motor at full power. A hardware watchdog on the ESP32 or Pico 2 resets the board if
+  the main loop stalls; the VESC app timeout is a second layer.
+- Set IGNORE_MOTOR_TEMP=0 if a motor temperature sensor is fitted (config.h; the default is 1
+  for this BOM) and enable the VESC motor-temp cutoff.

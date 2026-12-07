@@ -50,12 +50,29 @@ class Pas {
     return true;
   }
 
-  // 0 until needValid in-window periods, and 0 once maxPeriod has passed with no edge.
-  float rpm(uint32_t nowMs) const {
-    if (!have_ || valid_ < needValid_ || interval_ == 0) return 0.0f;
-    if (nowMs - last_ > maxPeriodMs_) return 0.0f;
-    return 60000.0f / ((float)interval_ * magnets_);
+  // Snapshot of ISR-shared fields. Call under noInterrupts()/interrupts() from the loop
+  // (or an equivalent critical section), then compute rpm with rpmFrom.
+  struct View {
+    uint32_t last;
+    uint32_t interval;
+    uint8_t valid;
+    bool have;
+  };
+  View view() const {
+    View v;
+    v.last = last_;
+    v.interval = interval_;
+    v.valid = valid_;
+    v.have = have_;
+    return v;
   }
+  float rpmFrom(const View& v, uint32_t nowMs) const {
+    if (!v.have || v.valid < needValid_ || v.interval == 0) return 0.0f;
+    if (nowMs - v.last > maxPeriodMs_) return 0.0f;
+    return 60000.0f / ((float)v.interval * magnets_);
+  }
+  // Convenience for tests (no ISR on the host). Firmware must use view()+rpmFrom under a lock.
+  float rpm(uint32_t nowMs) const { return rpmFrom(view(), nowMs); }
 
   uint32_t minPeriodMs() const { return minPeriodMs_; }
   uint32_t maxPeriodMs() const { return maxPeriodMs_; }

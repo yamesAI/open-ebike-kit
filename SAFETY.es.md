@@ -14,8 +14,8 @@ Constrúyalo y úselo bajo su propio riesgo.
   en una batería que se está cargando.
 - Todos los interruptores, fusibles, relés y convertidores del lado de la batería deben tener una
   clasificación de al menos 60 V CC.
-- El controlador debe estar clasificado por encima del voltaje de carga completa, con margen para
-  la regeneración y los picos.
+- El controlador debe estar clasificado para 60 V o más (54,6 V a plena carga más un margen para
+  la regeneración y los picos).
 - Fusible, cables y conectores: cifras de referencia (solo ejemplo, **necesita una revisión
   calificada**): la corriente de batería está limitada a 4,58 A (250 W / 54,6 V). Ejemplo: fusible
   principal de 15 A con clasificación de al menos 60 V CC (muchos fusibles de cuchilla de automóvil
@@ -64,6 +64,11 @@ Constrúyalo y úselo bajo su propio riesgo.
   una línea de telemetría de un solo sentido; todos los cortes ocurren en el ESP32 o el Pico 2 y en
   el VESC. La cifra de "CO2 ahorrado" es una estimación (docs/TELEMETRY.md).
 - El firmware no se ha probado en hardware. Haga las primeras pruebas con la rueda en el aire.
-- Los interruptores de freno cortan el motor al instante; dejar de pedalear lo corta en
-  aproximadamente medio segundo. Ambos dependen del software, y el software puede fallar: los frenos
-  mecánicos siempre deben poder detener la bicicleta con el motor a plena potencia.
+- Los interruptores de freno son normal-cerrados y cortan el motor al instante: un cable suelto
+  o una maneta desconectada se lee como frenado (0 A). Dejar de pedalear lo corta en
+  aproximadamente medio segundo. Los cortes dependen del software, y el software puede fallar: los
+  frenos mecánicos siempre deben poder detener la bicicleta con el motor a plena potencia. Un
+  watchdog de hardware en el ESP32 o el Pico 2 reinicia la placa si el bucle principal se cuelga;
+  el tiempo límite de la app del VESC es una segunda capa.
+- Ponga IGNORE_MOTOR_TEMP=0 si hay un sensor de temperatura del motor (config.h; el valor por
+  defecto es 1 en esta lista de materiales) y active el corte por temperatura del motor en el VESC.

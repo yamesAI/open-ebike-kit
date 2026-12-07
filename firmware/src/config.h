@@ -11,8 +11,8 @@
 #define PIN_TELEM_TX 4      // GP4 -> Pi Zero GPIO15 (RXD)
 #define PIN_TELEM_RX 5      // GP5 (unused input)
 #define PIN_PAS 2
-#define PIN_BRAKE_L 6
-#define PIN_BRAKE_R 7
+#define PIN_BRAKE_L 6       // NC brake switch to GND; opens when pulled (open = brake = 0 A)
+#define PIN_BRAKE_R 7       // same NC wiring as PIN_BRAKE_L
 #define PIN_BTN_UP 8
 #define PIN_BTN_DOWN 9
 #define PIN_BTN_POWER 10
@@ -28,8 +28,8 @@
 #define PIN_VESC_TX 17      // ESP32 TX2  -> VESC RX
 
 #define PIN_PAS 27          // cadence sensor signal (open collector, pull-up)
-#define PIN_BRAKE_L 25      // brake lever switch to GND when pulled
-#define PIN_BRAKE_R 26
+#define PIN_BRAKE_L 25      // NC brake switch to GND; opens when pulled (open = brake = 0 A)
+#define PIN_BRAKE_R 26      // same NC wiring as PIN_BRAKE_L
 #define PIN_BTN_UP 32
 #define PIN_BTN_DOWN 33
 #define PIN_BTN_POWER 14

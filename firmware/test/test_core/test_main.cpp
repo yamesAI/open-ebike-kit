@@ -1,0 +1,216 @@
+// SPDX-License-Identifier: MIT
+#include <unity.h>
+#include <string.h>
+#include "controller.h"
+#include "pas.h"
+#include "vesc_proto.h"
+
+void setUp() {}
+void tearDown() {}
+
+static Inputs riding() {
+  Inputs in;
+  in.powerOn = true; in.brake = false; in.chargerPresent = false;
+  in.packVoltage = 48.0f; in.cadenceRpm = 60.0f; in.speedKmh = 15.0f;
+  in.assistLevel = 5; in.msSinceValues = 50;
+  return in;
+}
+
+static Outputs runFor(Controller& c, const Inputs& in, int steps) {
+  Outputs o = c.step(in, 50);
+  for (int i = 1; i < steps; ++i) o = c.step(in, 50);
+  return o;
+}
+
+void test_power_off_is_off() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.powerOn = false;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_OFF, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+void test_pedalling_runs_and_ramps() {
+  Controller c(defaultConfig());
+  Outputs o = c.step(riding(), 50);
+  TEST_ASSERT_EQUAL(ST_RUN, o.state);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 0.5f, o.motorCurrent);  // 10 A/s * 50 ms
+  o = runFor(c, riding(), 40);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 6.0f, o.motorCurrent);
+}
+
+void test_assist_level_scales_current() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.assistLevel = 2;
+  Outputs o = runFor(c, in, 40);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 2.4f, o.motorCurrent);
+}
+
+void test_brake_cuts_immediately() {
+  Controller c(defaultConfig());
+  runFor(c, riding(), 40);
+  Inputs in = riding(); in.brake = true;
+  Outputs o = c.step(in, 1);
+  TEST_ASSERT_EQUAL(ST_IDLE, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+void test_stop_pedalling_cuts_immediately() {
+  Controller c(defaultConfig());
+  runFor(c, riding(), 40);
+  Inputs in = riding(); in.cadenceRpm = 0;
+  Outputs o = c.step(in, 1);
+  TEST_ASSERT_EQUAL(ST_IDLE, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+void test_level_zero_no_assist() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.assistLevel = 0;
+  TEST_ASSERT_EQUAL_FLOAT(0, runFor(c, in, 10).motorCurrent);
+}
+
+void test_speed_taper_and_cutoff() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.speedKmh = 23.5f;
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.0f, runFor(c, in, 40).motorCurrent);
+  in.speedKmh = 25.0f;
+  TEST_ASSERT_EQUAL_FLOAT(0, c.step(in, 50).motorCurrent);
+}
+
+void test_charging_never_drives_motor() {
+  Controller c(defaultConfig());
+  runFor(c, riding(), 40);
+  Inputs in = riding(); in.chargerPresent = true;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_CHARGE, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+  TEST_ASSERT_TRUE(o.chargeEnable);
+}
+
+void test_charge_disabled_at_full() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.chargerPresent = true; in.packVoltage = 54.6f;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_CHARGE, o.state);
+  TEST_ASSERT_FALSE(o.chargeEnable);
+}
+
+void test_overvoltage_faults_and_latches() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.packVoltage = 55.0f;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_FAULT, o.state);
+  TEST_ASSERT_EQUAL(F_OVERVOLT, o.fault);
+  TEST_ASSERT_FALSE(o.chargeEnable);
+  o = c.step(riding(), 50);        // voltage back to normal: still latched
+  TEST_ASSERT_EQUAL(ST_FAULT, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+  in = riding(); in.powerOn = false;
+  c.step(in, 50);                  // power cycle clears
+  TEST_ASSERT_EQUAL(ST_RUN, c.step(riding(), 50).state);
+}
+
+void test_undervoltage_faults() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.packVoltage = 38.9f;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_FAULT, o.state);
+  TEST_ASSERT_EQUAL(F_UNDERVOLT, o.fault);
+}
+
+void test_comms_timeout_faults() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.msSinceValues = 1500;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(F_COMMS, o.fault);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+void test_crc16_check_value() {
+  const uint8_t s[] = "123456789";
+  TEST_ASSERT_EQUAL_HEX16(0x31C3, vesc::crc16(s, 9));  // CRC-16/XMODEM check value
+}
+
+void test_pack_set_current() {
+  uint8_t b[16];
+  size_t n = vesc::packSetCurrent(5.5f, b, sizeof b);
+  TEST_ASSERT_EQUAL(10, n);
+  const uint8_t exp[8] = {0x02, 5, vesc::COMM_SET_CURRENT, 0x00, 0x00, 0x15, 0x7C, 0};
+  TEST_ASSERT_EQUAL_UINT8_ARRAY(exp, b, 7);   // 5500 mA = 0x157C
+  uint16_t c = vesc::crc16(b + 2, 5);
+  TEST_ASSERT_EQUAL_HEX8(c >> 8, b[7]);
+  TEST_ASSERT_EQUAL_HEX8(c & 0xFF, b[8]);
+  TEST_ASSERT_EQUAL_HEX8(0x03, b[9]);
+}
+
+void test_pack_get_values() {
+  uint8_t b[8];
+  TEST_ASSERT_EQUAL(6, vesc::packGetValues(b, sizeof b));
+  TEST_ASSERT_EQUAL_HEX8(vesc::COMM_GET_VALUES, b[2]);
+  TEST_ASSERT_EQUAL(0, vesc::packGetValues(b, 3));  // buffer too small
+}
+
+void test_decoder_roundtrip_and_bad_crc() {
+  uint8_t b[16];
+  size_t n = vesc::packSetCurrent(-2.0f, b, sizeof b);
+  vesc::Decoder d;
+  bool done = false;
+  d.feed(0x55);                                  // noise before start byte
+  for (size_t i = 0; i < n; ++i) done = d.feed(b[i]);
+  TEST_ASSERT_TRUE(done);
+  TEST_ASSERT_EQUAL(5, d.length());
+  TEST_ASSERT_EQUAL_HEX8(vesc::COMM_SET_CURRENT, d.payload()[0]);
+  b[4] ^= 0xFF;                                  // corrupt payload
+  done = false;
+  for (size_t i = 0; i < n; ++i) done = d.feed(b[i]);
+  TEST_ASSERT_FALSE(done);
+}
+
+void test_parse_values() {
+  uint8_t p[60];
+  memset(p, 0, sizeof p);
+  p[0] = vesc::COMM_GET_VALUES;
+  p[1] = 0x01; p[2] = 0x5E;                      // temp fet 35.0 C
+  p[5] = 0; p[6] = 0; p[7] = 0x02; p[8] = 0x58;  // motor current 6.00 A
+  p[27] = 0x01; p[28] = 0xE0;                    // v_in 48.0 V
+  p[53] = 3;                                     // fault code
+  vesc::Values v;
+  TEST_ASSERT_TRUE(vesc::parseValues(p, 54, v));
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 35.0f, v.tempFet);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 6.0f, v.motorCurrent);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 48.0f, v.vIn);
+  TEST_ASSERT_EQUAL(3, v.fault);
+  TEST_ASSERT_FALSE(vesc::parseValues(p, 53, v));
+}
+
+void test_pas_cadence() {
+  Pas pas(8, 500);
+  TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(0));
+  pas.pulse(1000); pas.pulse(1125);              // 125 ms per magnet, 8 magnets = 1 s/rev
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, pas.rpm(1200));
+  TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(1700));     // timed out: pedalling stopped
+}
+
+int main() {
+  UNITY_BEGIN();
+  RUN_TEST(test_power_off_is_off);
+  RUN_TEST(test_pedalling_runs_and_ramps);
+  RUN_TEST(test_assist_level_scales_current);
+  RUN_TEST(test_brake_cuts_immediately);
+  RUN_TEST(test_stop_pedalling_cuts_immediately);
+  RUN_TEST(test_level_zero_no_assist);
+  RUN_TEST(test_speed_taper_and_cutoff);
+  RUN_TEST(test_charging_never_drives_motor);
+  RUN_TEST(test_charge_disabled_at_full);
+  RUN_TEST(test_overvoltage_faults_and_latches);
+  RUN_TEST(test_undervoltage_faults);
+  RUN_TEST(test_comms_timeout_faults);
+  RUN_TEST(test_crc16_check_value);
+  RUN_TEST(test_pack_set_current);
+  RUN_TEST(test_pack_get_values);
+  RUN_TEST(test_decoder_roundtrip_and_bad_crc);
+  RUN_TEST(test_parse_values);
+  RUN_TEST(test_pas_cadence);
+  return UNITY_END();
+}

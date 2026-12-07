@@ -1,0 +1,17 @@
+item,qty,part,spec,source_ref,source_url,price,currency,notes
+1,1,48V geared rear hub motor kit (motor in wheel + brake levers),"48 V, 250 W class, 26 in",S11,https://www.amazon.com.mx/dp/B0GGHG6TVC,6779,MXN,"Live listing price 6,779 MXN per QC-RES-EBIKE-KIT-001 (2026-12-07), not a quote. Use motor, wheel and brake-cut levers only; do not use the kit's closed controller or display. Rated power on a listing is UNVERIFIED."
+2,1,VESC-class FOC controller,"Must be rated well above 60 V peak for a 13S pack (54.6 V full); UART port",S14,https://skykofrobotics.com.mx/product/esc-fesc6-9-100a-basado-en-vesc6-6-con-disipador-de-calor-de-aluminio,3940,MXN,"Flipsky FESC6.9 100A listing (low stock); price confirmed by QC 2026-12-07. FOC mode and regen support: UNVERIFIED (not stated on the listing). Voltage rating not confirmed: check it before buying. Run unmodified VESC firmware."
+3,1,VESC-class FOC controller (alternative),"Flipsky 75200 Pro 84 V class",S14b,https://kingsonline.mx/p/B0C69B93Q6/flipsky-75200-pro-84v-200a-esc-vesc-con-pcb-aluminio,,,"Listing showed 'temporalmente no disponible'; no price recorded."
+4,1,48V Li-ion battery pack with smart BMS,"13S, 54.6 V full charge; BMS charge/discharge limits documented; UN 38.3 evidence if shipped",,,,,"Not sourced in Mexico. Pack source UNVERIFIED."
+5,1,Cadence PAS sensor with magnet disc,8 magnets,S21,https://www.amazon.com.mx/dp/B0GZQ5VYP3,,,"Seen as part of a kit listing; no separate price recorded."
+6,1,ESP32 dev board,"ESP32 (Arduino-ESP32 compatible), 3.3 V logic",,,,,Not sourced.
+7,1,1.3 in OLED display,"SH1106 128x64, I2C",,,,,Not sourced.
+8,3,Momentary push buttons,"Handlebar remote: UP, DOWN, POWER",,,,,Not sourced.
+9,1,DC-DC buck converter,"Input >= 60 V, output 5 V for the ESP32 board",,,,,Not sourced. Many VESC boards also offer a 5 V pin; check current rating.
+10,1,Main fuse and holder,"DC rated >= 60 V; rating per pack/BMS limit",,,,,Not sourced.
+11,1,Main DC switch or anti-spark switch,"DC rated >= 60 V",,,,,Not sourced.
+12,1,MPPT solar charge controller (optional),"Boost MPPT, CV set to 54.6 V (13S), current <= BMS charge limit",,,,,"Optional. No Mexican listing found. UNVERIFIED."
+13,1,Charge-enable relay or MOSFET module (optional),"Switches MPPT output to pack; driven by ESP32 CHARGE_EN pin; DC rated >= 60 V",,,,,Not sourced.
+14,1,Voltage divider resistors,"Charger-present sense to ESP32 ADC (scale to < 3.3 V)",,,,,Not sourced.
+15,1,Wiring and connectors,"Silicone wire sized for the fuse rating; XT60/XT90 class; JST for signals",,,,,Not sourced.
+16,1,Printed mounts,"cad/*.scad (PETG or ASA suggested)",,,,,Ours (MIT).

@@ -1,7 +1,14 @@
 # Wiring diagram (v1)
 
-Reference only. Wire gauges, fuse rating and connector types depend on the parts you buy
-(pack BMS limits, controller rating). **Needs a qualified review before power is applied.**
+Reference only. **Needs a qualified review before power is applied.**
+
+Fuse, wire and connectors: reference figures (example only, **needs a qualified review**): battery current
+is capped at 4.58 A (250 W / 54.6 V). Example: main fuse 15 A with a DC voltage rating of at least
+60 V (many common automotive blade fuses are rated only 32 V DC: not suitable); battery leads
+14 AWG (about 2.1 mm2) silicone wire for runs under 1 m; XT60-class connectors (check the maker's
+continuous rating is well above the fuse); signal wires 22-26 AWG. Rule: operating current < fuse
+<= BMS continuous discharge rating, and fuse < the wire's and connector's current rating. Never
+size the fuse or wire for the controller's 100 A class rating.
 
 ```mermaid
 flowchart LR
@@ -37,4 +44,6 @@ Notes
 - The charge sense divider must keep GPIO34 under 3.3 V at the highest MPPT output voltage.
 - Charge only through the BMS charge port. The MPPT's own CV setting (54.6 V) is the primary
   limit; the ESP32 CHARGE_EN cut is a second layer, not a replacement.
+- Brake switches are normally open (open = not braked): a cut brake wire is not detected. Check
+  both levers before every ride; normally-closed switches with a continuity check are a v2 item.
 - Pin numbers match firmware/src/config.h.

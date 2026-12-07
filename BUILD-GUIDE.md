@@ -24,7 +24,9 @@ diameter, controller size), render, export STL, print in PETG or ASA.
 5. Clamp the display mount on the handlebar.
 
 ## 3. Wiring
-Follow docs/WIRING.md. Fit the fuse and main switch first, keep the switch OFF, check polarity with
+Follow docs/WIRING.md. Fuse, wire and connectors: reference figures (example only, **needs a qualified review**): battery current is capped at 4.58 A (250 W / 54.6 V). Example: main fuse 15 A with a DC voltage rating of at least 60 V (many common automotive blade fuses are rated only 32 V DC: not suitable); battery leads 14 AWG (about 2.1 mm2) silicone wire for runs under 1 m; XT60-class connectors (check the maker's continuous rating is well above the fuse); signal wires 22-26 AWG. Rule: operating current < fuse <= BMS continuous discharge rating, and fuse < the wire's and connector's current rating. Never size the fuse or wire for the controller's 100 A class rating.
+
+Fit the fuse and main switch first, keep the switch OFF, check polarity with
 a multimeter before every connection. Check 3.3 V vs 5 V signal levels.
 
 ## 4. Controller setup
@@ -42,11 +44,16 @@ Edit firmware/src/config.h first: pins, pole pairs, wheel circumference, gear ra
 
 ## 6. First power-up checklist (wheel off the ground)
 - Display shows OFF, then POWER button -> IDLE (needs the VESC to answer first).
-- Pedal: RUN, motor ramps up. Stop pedalling: motor stops at once.
+- Pedal: RUN, motor ramps up. Stop pedalling: motor stops within about half a second.
 - Pull each brake lever while pedalling: motor stops at once.
 - Assist UP/DOWN changes power; level 0 = no assist.
 - Unplug the VESC UART: FAULT "NO VESC", motor stops. Power cycle to clear.
-- With the optional MPPT: charger present -> CHARGE, no drive while charging.
+- With the optional MPPT: charger present -> CHARGE, no drive while charging (also allowed on a
+  flat pack under 39 V).
+- In VESC Tool, confirm battery current max 4.58 A and the MOSFET / motor temperature cut-offs are set.
+- Unplug the ESP32 (or its UART) while the motor runs: the motor must stop by the VESC app timeout.
+- Spin the wheel and check the displayed speed matches a bike computer or GPS; fix pole pairs,
+  gear ratio and wheel circumference if not (otherwise the 25 km/h taper is wrong).
 
 ## 7. Ride test
 Only after a qualified review. Start in a safe, closed area at assist level 1.

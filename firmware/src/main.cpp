@@ -3,13 +3,15 @@
 #include <Arduino.h>
 #include <U8g2lib.h>
 #include <Wire.h>
+#include <math.h>
 #include "config.h"
 #include "controller.h"
 #include "pas.h"
 #include "vesc_proto.h"
 
 static U8G2_SH1106_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
-static Controller ctrl(defaultConfig());
+static const Config cfg = defaultConfig();
+static Controller ctrl(cfg);
 static Pas pas(PAS_MAGNETS, PAS_TIMEOUT_MS);
 static vesc::Decoder dec;
 static vesc::Values vals;
@@ -31,12 +33,12 @@ static bool pressed(int pin, bool& prev) {
 
 static float speedKmh() {
   float wheelRpm = (float)vals.rpm / MOTOR_POLE_PAIRS / HUB_GEAR_RATIO;
-  return wheelRpm * WHEEL_CIRC_M * 60.0f / 1000.0f;
+  return fabsf(wheelRpm * WHEEL_CIRC_M * 60.0f / 1000.0f);  // direction-independent
 }
 
 static void sendCurrent(float a) {
   uint8_t b[16];
-  size_t n = vesc::packSetCurrent(a, b, sizeof b);
+  size_t n = vesc::packSetCurrent(a, cfg.maxMotorCurrent, b, sizeof b);
   Serial2.write(b, n);
 }
 
@@ -56,8 +58,7 @@ static void draw(float spd) {
   oled.drawStr(60, 46, s);
   oled.drawStr(0, 62, stateName(lastOut.state));
   if (lastOut.state == ST_FAULT) {
-    const char* f = lastOut.fault == F_OVERVOLT ? "OVER V" : lastOut.fault == F_UNDERVOLT ? "UNDER V" : "NO VESC";
-    oled.drawStr(60, 62, f);
+    oled.drawStr(60, 62, faultName(lastOut.fault));
   }
   oled.sendBuffer();
 }
@@ -118,6 +119,10 @@ void loop() {
   in.brake = brake;
   in.chargerPresent = analogRead(PIN_CHARGER_SENSE) > CHARGER_SENSE_MIN_ADC;
   in.packVoltage = vals.vIn;
+  in.batteryCurrent = vals.inputCurrent;
+  in.tempFet = vals.tempFet;
+  in.tempMotor = vals.tempMotor;
+  in.vescFault = vals.fault;
   in.cadenceRpm = pas.rpm(now);
   in.speedKmh = spd;
   in.assistLevel = level;

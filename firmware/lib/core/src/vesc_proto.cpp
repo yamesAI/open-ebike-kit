@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include "vesc_proto.h"
+#include <math.h>
 
 namespace vesc {
 
@@ -25,7 +26,10 @@ size_t frame(const uint8_t* payload, size_t len, uint8_t* out, size_t out_size) 
   return len + 5;
 }
 
-size_t packSetCurrent(float amps, uint8_t* out, size_t out_size) {
+size_t packSetCurrent(float amps, float maxAmps, uint8_t* out, size_t out_size) {
+  if (isnan(amps) || isinf(amps) || amps < 0) amps = 0;
+  if (!(maxAmps > 0)) maxAmps = 0;
+  if (amps > maxAmps) amps = maxAmps;
   float scaled = amps * 1000.0f;
   int32_t ma = (int32_t)(scaled >= 0 ? scaled + 0.5f : scaled - 0.5f);
   uint8_t p[5] = {COMM_SET_CURRENT, (uint8_t)(ma >> 24), (uint8_t)(ma >> 16),

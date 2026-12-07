@@ -10,12 +10,21 @@ and VESC Tool as published by their project (GPL v3), unmodified. We ship none o
    state FOC or regen; confirm in VESC Tool / the maker's docs, else use BLDC mode): Motor Settings > FOC > run the setup wizard with the wheel off the ground.
    Choose hall sensors if the hub has them (enable hall detection). Note the motor pole pairs and
    enter them in firmware/src/config.h (MOTOR_POLE_PAIRS). For a geared hub also set HUB_GEAR_RATIO.
-3. Current limits for a ~250 W class build (starting points, adjust to the motor and BMS):
-   - Battery current max: about 6 A (250 W / ~42 V)
+3. Current limits. Two different currents; do not mix them up:
+   - **Battery current** (from the pack, sets the power drawn): Battery current max = **4.58 A**
+     (250 W / 54.6 V full pack), so continuous input power stays at or under 250 W even fully charged.
+     The ESP32 also derates its command above 4.58 A measured battery current and latches FAULT
+     above 8 A (controller.cpp batteryCurrentLimit / batteryCurrentFault).
    - Battery current max regen: 0 A (no regen in v1; controller regen support UNVERIFIED)
-   - Motor current max: low enough that battery current stays within the line above; start low
+   - **Motor current** (phase current, sets torque): Motor current max: start at 6 A. The ESP32's
+     COMM_SET_CURRENT command is motor current, capped at maxMotorCurrent = 6 A (controller.cpp).
+     Motor current can exceed battery current at low speed; the battery limit above caps power.
    - Motor current max brake: 0 A for v1 (no regen)
-   - The ESP32 also caps the commanded current (Config.maxCurrent = 6 A in controller.cpp).
+   Temperature cut-offs (General / Motor settings; values are starting points, verify):
+   - MOSFET temp cutoff start 70 C, end 85 C (ESP32 mirrors this: derate from 70 C, FAULT at 85 C)
+   - Motor temp cutoff start 80 C, end 100 C, if the hub has a temperature sensor (ESP32: derate
+     from 80 C, FAULT at 100 C)
+   Any nonzero VESC fault code latches FAULT on the ESP32 until power is cycled.
 4. Battery cut-offs for 13S Li-ion:
    - Battery type: Li-ion, cells in series: 13
    - Battery voltage cut-off start: about 41.6 V (3.2 V/cell); cut-off end: about 39.0 V (3.0 V/cell)

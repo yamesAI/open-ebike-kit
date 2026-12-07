@@ -16,7 +16,8 @@ uint16_t crc16(const uint8_t* data, size_t len);  // CRC-16/XMODEM (poly 0x1021,
 
 // Each returns bytes written to out (0 if out_size is too small).
 size_t frame(const uint8_t* payload, size_t len, uint8_t* out, size_t out_size);
-size_t packSetCurrent(float amps, uint8_t* out, size_t out_size);
+// Clamped to [0, maxAmps]; non-finite input sends 0 A.
+size_t packSetCurrent(float amps, float maxAmps, uint8_t* out, size_t out_size);
 size_t packGetValues(uint8_t* out, size_t out_size);
 
 struct Values {

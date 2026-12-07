@@ -21,7 +21,7 @@ v1 reference build (Mexico first):
 | docs/VESC-CONFIG.md | VESC Tool setting notes (verify on hardware) |
 | firmware/ | ESP32 firmware (PlatformIO, Arduino) + native unit tests |
 | cad/ | OpenSCAD parametric mounts (display, controller box, PAS bracket) |
-| BUILD-GUIDE.md | Build guide (EN); .es / .fr are stubs |
-| SAFETY.md | Hazards and open safety/legal items |
+| BUILD-GUIDE.md | Build guide (EN); .es / .fr: safety steps translated, rest stub |
+| SAFETY.md | Hazards and open safety/legal items (SAFETY.es.md, SAFETY.fr.md: machine-assisted, need native review) |
 
 Tests: `cd firmware && pio test -e native`

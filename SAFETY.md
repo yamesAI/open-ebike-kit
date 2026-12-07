@@ -10,6 +10,15 @@ at your own risk.
   switch off, never work on a charging pack.
 - All switches, fuses, relays and converters on the pack side must be DC rated for at least 60 V.
 - The controller must be rated above the full-charge voltage with margin for regen and spikes.
+- Fuse, wire and connectors: reference figures (example only, **needs a qualified review**): battery current
+  is capped at 4.58 A (250 W / 54.6 V). Example: main fuse 15 A with a DC voltage rating of at least
+  60 V (many common automotive blade fuses are rated only 32 V DC: not suitable); battery leads
+  14 AWG (about 2.1 mm2) silicone wire for runs under 1 m; XT60-class connectors (check the maker's
+  continuous rating is well above the fuse); signal wires 22-26 AWG. Rule: operating current < fuse
+  <= BMS continuous discharge rating, and fuse < the wire's and connector's current rating. Never
+  size the fuse or wire for the controller's 100 A class rating.
+- Power limit: battery current is capped at 4.58 A, so input power stays at or under 250 W at
+  54.6 V. Set it in VESC Tool; the ESP32 limit is a second layer only.
 
 ## Lithium pack and fire
 - Use cells and a BMS from a traceable source. The BMS must have over-charge, over-discharge,
@@ -34,8 +43,10 @@ at your own risk.
 - Hub motors exert torque on the dropouts: use torque arms, and check the frame and dropouts suit a
   motor. Check brakes are good enough for the added weight and speed.
 - Mounts printed from cad/ are not load-tested. Do not use printed parts for structural loads.
+  Print in PETG or ASA (not PLA: it softens in sun and near a hot controller). The controller box
+  carries only the controller; it is not a structural part.
 
 ## Firmware
 - The firmware is untested on hardware. First tests with the wheel off the ground.
-- Brake switches and pedalling stop drive at once in software, but software can fail: the
+- Brake switches cut drive at once; stopping pedalling cuts it within about half a second. Both are in software, but software can fail: the
   mechanical brakes must always be able to stop the bike with the motor at full power.

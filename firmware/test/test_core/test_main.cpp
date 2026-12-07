@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #include <unity.h>
+#include <math.h>
 #include <string.h>
 #include "controller.h"
 #include "pas.h"
@@ -13,6 +14,7 @@ static Inputs riding() {
   in.powerOn = true; in.brake = false; in.chargerPresent = false;
   in.packVoltage = 48.0f; in.cadenceRpm = 60.0f; in.speedKmh = 15.0f;
   in.assistLevel = 5; in.msSinceValues = 50;
+  in.batteryCurrent = 3.0f; in.tempFet = 35.0f; in.tempMotor = 40.0f; in.vescFault = 0;
   return in;
 }
 
@@ -134,7 +136,7 @@ void test_crc16_check_value() {
 
 void test_pack_set_current() {
   uint8_t b[16];
-  size_t n = vesc::packSetCurrent(5.5f, b, sizeof b);
+  size_t n = vesc::packSetCurrent(5.5f, 10.0f, b, sizeof b);
   TEST_ASSERT_EQUAL(10, n);
   const uint8_t exp[8] = {0x02, 5, vesc::COMM_SET_CURRENT, 0x00, 0x00, 0x15, 0x7C, 0};
   TEST_ASSERT_EQUAL_UINT8_ARRAY(exp, b, 7);   // 5500 mA = 0x157C
@@ -153,7 +155,7 @@ void test_pack_get_values() {
 
 void test_decoder_roundtrip_and_bad_crc() {
   uint8_t b[16];
-  size_t n = vesc::packSetCurrent(-2.0f, b, sizeof b);
+  size_t n = vesc::packSetCurrent(2.0f, 10.0f, b, sizeof b);
   vesc::Decoder d;
   bool done = false;
   d.feed(0x55);                                  // noise before start byte
@@ -192,6 +194,117 @@ void test_pas_cadence() {
   TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(1700));     // timed out: pedalling stopped
 }
 
+static int32_t sentMilliamps(float amps, float maxAmps) {
+  uint8_t b[16];
+  vesc::packSetCurrent(amps, maxAmps, b, sizeof b);
+  return (int32_t)(((uint32_t)b[3] << 24) | ((uint32_t)b[4] << 16) | ((uint32_t)b[5] << 8) | b[6]);
+}
+
+// MN-1
+void test_negative_speed_still_capped() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.speedKmh = -30.0f;
+  TEST_ASSERT_EQUAL_FLOAT(0, runFor(c, in, 40).motorCurrent);
+  in.speedKmh = -23.5f;
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.0f, runFor(c, in, 40).motorCurrent);
+}
+
+// MN-2
+void test_pas_rejects_bounce() {
+  Pas pas(8, 500);
+  pas.pulse(1000); pas.pulse(1001); pas.pulse(1002);   // bounce only: one valid pulse
+  TEST_ASSERT_EQUAL_FLOAT(0, pas.rpm(1010));
+  pas.pulse(1125); pas.pulse(1126);                     // real pulse then bounce
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 60.0f, pas.rpm(1130));
+}
+
+void test_pas_bounce_gives_no_assist() {
+  Pas pas(8, 500);
+  for (uint32_t t = 1000; t < 1010; ++t) pas.pulse(t);  // 1 ms EMI burst
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.cadenceRpm = pas.rpm(1010);
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_IDLE, o.state);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+// MN-3
+void test_fet_temp_derates_then_faults() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.tempFet = 77.5f;            // halfway 70..85
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 3.0f, runFor(c, in, 40).motorCurrent);
+  in.tempFet = 85.0f;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_FAULT, o.state);
+  TEST_ASSERT_EQUAL(F_OVERTEMP, o.fault);
+  TEST_ASSERT_EQUAL(ST_FAULT, c.step(riding(), 50).state);   // latched
+}
+
+void test_motor_temp_faults() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.tempMotor = 100.0f;
+  TEST_ASSERT_EQUAL(F_OVERTEMP, c.step(in, 50).fault);
+}
+
+void test_vesc_fault_code_faults() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.vescFault = 2;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(F_VESC, o.fault);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+void test_battery_current_derates_then_faults() {
+  Controller c(defaultConfig());
+  runFor(c, riding(), 40);                              // 6 A motor current
+  Inputs in = riding(); in.batteryCurrent = 6.0f;       // above the 4.58 A cap
+  TEST_ASSERT_FLOAT_WITHIN(0.02f, 4.58f, c.step(in, 50).motorCurrent);
+  in.batteryCurrent = 8.5f;
+  TEST_ASSERT_EQUAL(F_OVERCURRENT, c.step(in, 50).fault);
+}
+
+// MN-4
+void test_charge_allowed_on_flat_pack() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.packVoltage = 38.0f; in.chargerPresent = true;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_CHARGE, o.state);
+  TEST_ASSERT_TRUE(o.chargeEnable);
+  TEST_ASSERT_EQUAL_FLOAT(0, o.motorCurrent);
+}
+
+void test_undervolt_fault_yields_to_charger() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.packVoltage = 38.0f;
+  TEST_ASSERT_EQUAL(F_UNDERVOLT, c.step(in, 50).fault);
+  in.chargerPresent = true;
+  Outputs o = c.step(in, 50);
+  TEST_ASSERT_EQUAL(ST_CHARGE, o.state);
+  TEST_ASSERT_TRUE(o.chargeEnable);
+  in.chargerPresent = false;                            // still flat, charger gone
+  TEST_ASSERT_EQUAL(F_UNDERVOLT, c.step(in, 50).fault);
+}
+
+// MN-5
+void test_battery_cap_is_250w_at_full_pack() {
+  Config cfg = defaultConfig();
+  TEST_ASSERT_TRUE(cfg.batteryCurrentLimit * cfg.vMax <= 250.0f + 0.01f);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 4.58f, cfg.batteryCurrentLimit);
+}
+
+// Info I-7
+void test_nan_voltage_faults() {
+  Controller c(defaultConfig());
+  Inputs in = riding(); in.packVoltage = NAN;
+  TEST_ASSERT_EQUAL(F_SENSOR, c.step(in, 50).fault);
+}
+
+void test_set_current_clamped() {
+  TEST_ASSERT_EQUAL(6000, sentMilliamps(50.0f, 6.0f));
+  TEST_ASSERT_EQUAL(0, sentMilliamps(-3.0f, 6.0f));
+  TEST_ASSERT_EQUAL(0, sentMilliamps(NAN, 6.0f));
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_power_off_is_off);
@@ -212,5 +325,17 @@ int main() {
   RUN_TEST(test_decoder_roundtrip_and_bad_crc);
   RUN_TEST(test_parse_values);
   RUN_TEST(test_pas_cadence);
+  RUN_TEST(test_negative_speed_still_capped);
+  RUN_TEST(test_pas_rejects_bounce);
+  RUN_TEST(test_pas_bounce_gives_no_assist);
+  RUN_TEST(test_fet_temp_derates_then_faults);
+  RUN_TEST(test_motor_temp_faults);
+  RUN_TEST(test_vesc_fault_code_faults);
+  RUN_TEST(test_battery_current_derates_then_faults);
+  RUN_TEST(test_charge_allowed_on_flat_pack);
+  RUN_TEST(test_undervolt_fault_yields_to_charger);
+  RUN_TEST(test_battery_cap_is_250w_at_full_pack);
+  RUN_TEST(test_nan_voltage_faults);
+  RUN_TEST(test_set_current_clamped);
   return UNITY_END();
 }

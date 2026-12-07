@@ -8,10 +8,10 @@ item,qty,part,spec,source_ref,source_url,price,currency,notes
 7,1,1.3 in OLED display,"SH1106 128x64, I2C",,,,,Not sourced.
 8,3,Momentary push buttons,"Handlebar remote: UP, DOWN, POWER",,,,,Not sourced.
 9,1,DC-DC buck converter,"Input >= 60 V, output 5 V for the ESP32 board",,,,,Not sourced. Many VESC boards also offer a 5 V pin; check current rating.
-10,1,Main fuse and holder,"DC rated >= 60 V; rating per pack/BMS limit",,,,,Not sourced.
+10,1,Main fuse and holder,"DC rated >= 60 V; example 15 A (reference figure, needs a qualified review)",,,,,"Not sourced. Battery current cap 4.58 A < fuse <= BMS continuous rating; fuse below wire/connector rating; never sized for the 100 A controller. Common 32 V DC blade fuses are not suitable."
 11,1,Main DC switch or anti-spark switch,"DC rated >= 60 V",,,,,Not sourced.
 12,1,MPPT solar charge controller (optional),"Boost MPPT, CV set to 54.6 V (13S), current <= BMS charge limit",,,,,"Optional. No Mexican listing found. UNVERIFIED."
 13,1,Charge-enable relay or MOSFET module (optional),"Switches MPPT output to pack; driven by ESP32 CHARGE_EN pin; DC rated >= 60 V",,,,,Not sourced.
 14,1,Voltage divider resistors,"Charger-present sense to ESP32 ADC (scale to < 3.3 V)",,,,,Not sourced.
-15,1,Wiring and connectors,"Silicone wire sized for the fuse rating; XT60/XT90 class; JST for signals",,,,,Not sourced.
+15,1,Wiring and connectors,"Example: 14 AWG (~2.1 mm2) silicone battery leads < 1 m; XT60-class connectors; 22-26 AWG signals (reference figures, needs a qualified review)",,,,,"Not sourced. Wire and connector rating must exceed the fuse rating."
 16,1,Printed mounts,"cad/*.scad (PETG or ASA suggested)",,,,,Ours (MIT).

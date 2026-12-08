@@ -3,19 +3,46 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>open-ebike-kit · MuJoCo Physics Simulator</title>
+    <title>Open E-Bike Kit × Bank on the Climate · Solar Trike MuJoCo Sim, CAD &amp; BOM</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
   </head>
   <body>
-    <div id="app">
+    <!-- Persistent Top Navigation Bar -->
+    <nav class="site-nav" id="site-nav">
+      <div class="site-nav-inner">
+        <a href="#home" class="site-brand" data-route="home">
+          <span class="site-brand-dot"></span>
+          <span class="site-brand-name">Open E-Bike Kit</span>
+          <span class="site-brand-tag">Bank on the Climate</span>
+        </a>
+
+        <div class="site-links" id="site-links">
+          <a href="#home" data-route="home" class="active">Kit &amp; Mission</a>
+          <a href="#sim" data-route="sim">MuJoCo Simulator</a>
+          <a href="#components" data-route="components">Components &amp; BOM</a>
+          <a href="#cad" data-route="cad">CAD &amp; Blueprints</a>
+          <a href="#ip-legal" data-route="ip-legal">Patents &amp; IP</a>
+          <a href="#build" data-route="build">Build Guide</a>
+        </div>
+
+        <div class="site-nav-cta">
+          <a href="https://www.bankontheclimate.com" target="_blank" rel="noopener" class="nav-ext-link">bankontheclimate.com ↗</a>
+        </div>
+      </div>
+    </nav>
+
+    <!-- Editorial / CAD Page Container (Light Hybrid Theme) -->
+    <main id="page-content" class="page-content"></main>
+
+    <!-- Full-Screen MuJoCo WASM Physics Simulator Shell (Dark Studio Theme) -->
+    <div id="sim-shell" class="sim-shell hidden">
       <div id="viewport"></div>
 
-      <!-- Loading overlay -->
       <div id="loading-overlay">
         <div class="loader-card">
           <div class="loader-spinner"></div>
@@ -24,13 +51,16 @@
         </div>
       </div>
 
-      <!-- Top Header Bar -->
+      <!-- Simulator Sub-Header -->
       <header class="hud-top">
-        <div class="brand">
-          <div class="brand-dot"></div>
-          <div>
-            <div class="brand-title">open-ebike-kit <span class="badge-v1">v1 · MuJoCo WASM</span></div>
-            <div class="brand-sub">48V 250W Geared Rear Hub · 13S Li-ion · VESC FOC · 8-Magnet PAS · EU EPAC 25 km/h</div>
+        <div class="vehicle-switcher">
+          <div class="veh-pills" id="veh-pills">
+            <button data-veh="david_solar_trike" class="active">David’s Solar Trike</button>
+            <button data-veh="ebike_v1">26" Kit v1 Bike</button>
+          </div>
+          <div class="livery-pills" id="livery-pills">
+            <button data-livery="solo_red" class="active" title="David's Red & Yellow Solo World-Tour Trike">Red Solo</button>
+            <button data-livery="ibn_battuta_silver" title="David's 2024 Silver Tandem Solar Trike">Silver Ibn Battuta</button>
           </div>
         </div>
 
@@ -39,9 +69,9 @@
             <button data-cam="hero" class="active" title="3/4 Orbit Follow">Hero 3/4</button>
             <button data-cam="chase" title="Rear Chase View">Chase</button>
             <button data-cam="drivetrain" title="Close-up of 48V Hub Motor & 8-Magnet PAS">Hub &amp; PAS</button>
-            <button data-cam="cockpit" title="Handlebar OLED View">Cockpit</button>
+            <button data-cam="cockpit" title="Rider Cockpit View">Cockpit</button>
           </div>
-          <button id="btn-colliders" class="btn-chip" title="Toggle MuJoCo Collision Geoms & Contact Forces">
+          <button id="btn-colliders" class="btn-chip" title="Toggle MuJoCo Collision Geoms & Contact Force Arrows">
             MuJoCo Colliders
           </button>
           <button id="btn-pause" class="btn-chip">Pause</button>
@@ -49,7 +79,7 @@
         </div>
       </header>
 
-      <!-- Left Control Deck: Rider Controls + open-ebike-kit Firmware Controls -->
+      <!-- Left Control Deck -->
       <aside class="panel panel-left">
         <section class="panel-section">
           <div class="section-head">
@@ -57,7 +87,6 @@
             <span id="state-pill" class="state-pill state-idle">IDLE</span>
           </div>
 
-          <!-- Power & Assist Level Buttons (UP / DOWN / POWER from BOM item 8) -->
           <div class="assist-bar">
             <button id="btn-power" class="btn-power on" title="Power On/Off (clears latched faults)">PWR</button>
             <button id="btn-pas-down" class="btn-step" title="Decrease PAS Level [Q]">−</button>
@@ -77,10 +106,18 @@
             <input id="sl-cadence" type="range" min="0" max="115" step="1" value="68" />
           </div>
 
+          <div class="control-row" id="row-sun">
+            <div class="control-label">
+              <span>Solar Irradiance (260W Canopy)</span>
+              <strong id="lbl-sun">850 W/m²</strong>
+            </div>
+            <input id="sl-sun" type="range" min="0" max="1000" step="25" value="850" />
+          </div>
+
           <div class="control-row">
             <div class="control-label">
               <span>Continuous Road Grade (Gravity Tilt)</span>
-              <strong id="lbl-grade">0.0%</strong>
+              <strong id="lbl-grade">+0.0%</strong>
             </div>
             <input id="sl-grade" type="range" min="-6" max="14" step="0.5" value="0" />
           </div>
@@ -101,7 +138,6 @@
           </div>
         </section>
 
-        <!-- Solar MPPT & Safety Fault Testing (controller.cpp) -->
         <section class="panel-section">
           <div class="section-head">
             <span>MPPT Solar &amp; Firmware Safety Lab</span>
@@ -109,8 +145,8 @@
           </div>
 
           <div class="toggle-grid">
-            <button id="btn-solar" class="btn-toggle" title="Plug in 54.6V MPPT Solar Charger (enters CHARGE state, locks motor to 0A)">
-              Solar MPPT Charge
+            <button id="btn-solar" class="btn-toggle" title="Stationary MPPT Charger Interlock (ST_CHARGE, locks motor to 0A)">
+              Stationary Charge
             </button>
             <button id="btn-motor-temp-sensor" class="btn-toggle" title="Toggle IGNORE_MOTOR_TEMP flag in config.h">
               Hub Temp Sensor: OFF
@@ -121,11 +157,10 @@
             <button id="flt-comms" class="btn-fault" title="Drop VESC UART >1000ms -> NO VESC">Drop VESC UART</button>
             <button id="flt-overa" class="btn-fault" title="Inject >8.0A battery spike -> OVER A">Over-Current &gt;8A</button>
             <button id="flt-heat" class="btn-fault" title="Heat MOSFET toward 70°C derate / 85°C HOT cutoff">Heat MOSFET +15°C</button>
-            <button id="flt-drain" class="btn-fault" title="Drop pack below 39V -> UNDER V (cleared by Solar Charger!)">Drain Pack &lt;39V</button>
+            <button id="flt-drain" class="btn-fault" title="Drop pack below 39V -> UNDER V (cleared by Charger)">Drain Pack &lt;39V</button>
           </div>
         </section>
 
-        <!-- SH1106 1.3" 128x64 OLED Display Simulator -->
         <section class="panel-section oled-section">
           <div class="section-head">
             <span>1.3" SH1106 OLED Display</span>
@@ -137,7 +172,7 @@
         </section>
       </aside>
 
-      <!-- Right Telemetry Panel: Live MuJoCo + VESC + Pi Zero 2 W CO2 Dashboard -->
+      <!-- Right Telemetry Panel -->
       <aside class="panel panel-right">
         <section class="panel-section">
           <div class="section-head">
@@ -152,7 +187,7 @@
               <div class="kpi-sub" id="kpi-taper">EPAC taper 22→25</div>
             </div>
             <div class="kpi">
-              <div class="kpi-label">Pack Power</div>
+              <div class="kpi-label">Motor / Solar</div>
               <div class="kpi-val"><span id="kpi-power">0</span> <small>W</small></div>
               <div class="kpi-sub" id="kpi-bat-a">0.00 A / 4.58 A max</div>
             </div>
@@ -172,24 +207,22 @@
               <div class="kpi-sub" id="kpi-fet-sub">Derate 70° / Cut 85°</div>
             </div>
             <div class="kpi">
-              <div class="kpi-label">Hub Temp</div>
-              <div class="kpi-val"><span id="kpi-motor-t">26.0</span> <small>°C</small></div>
-              <div class="kpi-sub">Cut 100°C (opt.)</div>
+              <div class="kpi-label">Solar Harvest</div>
+              <div class="kpi-val accent-amber"><span id="kpi-solar">0</span> <small>W</small></div>
+              <div class="kpi-sub" id="kpi-net-balance">Net 0 W</div>
             </div>
           </div>
 
-          <!-- Real-Time Sparkline Chart -->
           <div class="chart-wrap">
             <div class="chart-legend">
               <span class="leg-speed">● Speed (km/h)</span>
               <span class="leg-power">● Power (W)</span>
               <span class="leg-cap">-- 25 km/h &amp; 250W limits</span>
             </div>
-            <canvas id="telemetry-chart" width="300" height="92"></canvas>
+            <canvas id="telemetry-chart" width="300" height="88"></canvas>
           </div>
         </section>
 
-        <!-- Pi Zero 2 W CO2 & Energy Dashboard (dashboard/co2.py) -->
         <section class="panel-section">
           <div class="section-head">
             <span>Pi Zero 2 W Dashboard</span>
@@ -214,24 +247,15 @@
           <div class="control-row compact">
             <div class="control-label">
               <span>Charge Source (Grid vs MPPT Solar)</span>
-              <strong id="lbl-grid-share">100% Grid</strong>
+              <strong id="lbl-grid-share">0% Grid (100% Solar)</strong>
             </div>
-            <input id="sl-grid-share" type="range" min="0" max="100" step="10" value="100" />
+            <input id="sl-grid-share" type="range" min="0" max="100" step="10" value="0" />
           </div>
 
-          <!-- Live $EBK UART Telemetry Sentence -->
           <div class="uart-box">
             <div class="uart-label">UART $EBK Protocol (115200 baud)</div>
             <code id="uart-line">$EBK,1,0,1,0,0,5280,0,3,0,0,0*00</code>
           </div>
-        </section>
-
-        <!-- Project Footer / Spec Note -->
-        <section class="panel-section spec-foot">
-          <a href="https://github.com/yamesAI/open-ebike-kit" target="_blank" rel="noopener">
-            github.com/yamesAI/open-ebike-kit
-          </a>
-          <span>· MIT · Educational sim (not certified)</span>
         </section>
       </aside>
     </div>

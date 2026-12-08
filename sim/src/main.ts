@@ -1,473 +1,598 @@
 // SPDX-License-Identifier: MIT
-// Main entry point tying together MuJoCo WASM, open-ebike-kit v1 firmware, Three.js, and UI.
+// Unified Open E-Bike Kit × Bank on the Climate SPA + Dual-Vehicle MuJoCo WASM Simulator.
 
 import './style.css';
-import { EbikeScene, type CameraMode } from './scene/ebikeScene';
+import type { CadPartId } from './data/cadParts';
+import { EbikeScene, type CameraMode, type TrikeLivery } from './scene/ebikeScene';
 import { EbikeController, EbikeElectricalPlant, type ControllerOutputs } from './sim/controller';
 import { formatEbkLine, RideTracker } from './sim/co2';
-import { MujocoEbikeEngine } from './sim/mujocoEngine';
+import { MujocoEbikeEngine, type VehicleId } from './sim/mujocoEngine';
+import { CadStudioController } from './ui/cadStudio';
 import { OledDisplay, TelemetryChart } from './ui/oledDisplay';
+import {
+  renderBuildGuidePage,
+  renderComponentsPage,
+  renderHomePage,
+  renderIpLegalPage,
+  type PortalNavCallbacks,
+} from './ui/portalPages';
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
-async function main() {
-  const loadingOverlay = $<HTMLDivElement>('loading-overlay');
-  const loadingStatus = $<HTMLParagraphElement>('loading-status');
+class SimulatorApp {
+  private initialized = false;
+  private initializing = false;
+  private active = false;
 
-  const viewport = $<HTMLDivElement>('viewport');
-  const scene = new EbikeScene(viewport);
-  const oled = new OledDisplay($<HTMLCanvasElement>('oled-canvas'));
-  const chart = new TelemetryChart($<HTMLCanvasElement>('telemetry-chart'));
+  private scene!: EbikeScene;
+  private oled!: OledDisplay;
+  private chart!: TelemetryChart;
+  private controller = new EbikeController();
+  private plant = new EbikeElectricalPlant();
+  private ride = new RideTracker();
+  private engine = new MujocoEbikeEngine();
 
-  const controller = new EbikeController();
-  const plant = new EbikeElectricalPlant();
-  const ride = new RideTracker();
-  const engine = new MujocoEbikeEngine();
+  private vehicle: VehicleId = 'david_solar_trike';
+  private livery: TrikeLivery = 'solo_red';
+  private paused = false;
+  private powerOn = true;
+  private assistLevel = 3;
+  private targetCadenceRpm = 68;
+  private sunIrradianceWm2 = 850;
+  private gradePercent = 0;
+  private steerDeg = 0;
+  private brakeHeld = false;
+  private stationaryCharger = false;
+  private showColliders = false;
 
-  try {
-    loadingStatus.textContent = 'Loading @mujoco/mujoco WebAssembly physics engine…';
-    await engine.init();
-    loadingOverlay.classList.add('hidden');
-  } catch (err) {
-    loadingStatus.textContent = `MuJoCo init error: ${err instanceof Error ? err.message : String(err)}`;
-    console.error(err);
-    return;
-  }
+  private dropComms = false;
+  private msSinceValues = 0;
+  private overcurrentSpikeTicks = 0;
 
-  // Interactive simulation state
-  let paused = false;
-  let powerOn = true;
-  let assistLevel = 3;
-  let targetCadenceRpm = 68;
-  let gradePercent = 0;
-  let steerDeg = 0;
-  let brakeHeld = false;
-  let solarCharger = false;
-  let showColliders = false;
-
-  // Fault injection triggers
-  let dropComms = false;
-  let msSinceValues = 0;
-  let overcurrentSpikeTicks = 0;
-
-  let lastCtrlOut: ControllerOutputs = {
+  private lastCtrlOut: ControllerOutputs = {
     state: 'IDLE',
     fault: '',
     motorCurrent: 0,
     chargeEnable: false,
   };
-  let lastBatteryCurrent = 0;
-  let lastPackVoltage = plant.getOpenCircuitVoltage(plant.soc);
-  let lastUartUpdateS = -1;
-  let lastChartUpdateS = -1;
-  let lastMagnetSector = -1;
-  let pasPulseTimer = 0;
+  private lastBatteryCurrent = 0;
+  private lastPackVoltage = 52.8;
+  private lastUartUpdateS = -1;
+  private lastChartUpdateS = -1;
+  private lastMagnetSector = -1;
+  private pasPulseTimer = 0;
+  private lastFrameTime = performance.now();
+  private lastChassisPos: [number, number, number] = [0, 0, 0.33];
+  private keys = new Set<string>();
 
-  // DOM bindings
-  const btnPower = $<HTMLButtonElement>('btn-power');
-  const btnPasDown = $<HTMLButtonElement>('btn-pas-down');
-  const btnPasUp = $<HTMLButtonElement>('btn-pas-up');
-  const btnBrake = $<HTMLButtonElement>('btn-brake');
-  const valAssist = $<HTMLSpanElement>('val-assist');
-  const statePill = $<HTMLSpanElement>('state-pill');
+  public async activate(requestedVehicle?: VehicleId): Promise<void> {
+    this.active = true;
+    const simShell = $<HTMLDivElement>('sim-shell');
+    simShell.classList.remove('hidden');
 
-  const slCadence = $<HTMLInputElement>('sl-cadence');
-  const lblCadence = $<HTMLElement>('lbl-cadence');
-  const slGrade = $<HTMLInputElement>('sl-grade');
-  const lblGrade = $<HTMLElement>('lbl-grade');
-  const slSteer = $<HTMLInputElement>('sl-steer');
-  const lblSteer = $<HTMLElement>('lbl-steer');
-
-  const btnSolar = $<HTMLButtonElement>('btn-solar');
-  const btnMotorTemp = $<HTMLButtonElement>('btn-motor-temp-sensor');
-  const btnColliders = $<HTMLButtonElement>('btn-colliders');
-  const btnPause = $<HTMLButtonElement>('btn-pause');
-  const btnReset = $<HTMLButtonElement>('btn-reset');
-
-  const slGridShare = $<HTMLInputElement>('sl-grid-share');
-  const lblGridShare = $<HTMLElement>('lbl-grid-share');
-
-  const kpiSpeed = $<HTMLSpanElement>('kpi-speed');
-  const kpiTaper = $<HTMLDivElement>('kpi-taper');
-  const kpiPower = $<HTMLSpanElement>('kpi-power');
-  const kpiBatA = $<HTMLDivElement>('kpi-bat-a');
-  const kpiMotorA = $<HTMLSpanElement>('kpi-motor-a');
-  const kpiTorque = $<HTMLDivElement>('kpi-torque');
-  const kpiVolts = $<HTMLSpanElement>('kpi-volts');
-  const kpiSoc = $<HTMLDivElement>('kpi-soc');
-  const kpiFet = $<HTMLSpanElement>('kpi-fet');
-  const kpiFetSub = $<HTMLDivElement>('kpi-fet-sub');
-  const kpiMotorT = $<HTMLSpanElement>('kpi-motor-t');
-  const lblTrackPos = $<HTMLSpanElement>('lbl-track-pos');
-
-  const valKm = $<HTMLDivElement>('val-km');
-  const valWh = $<HTMLDivElement>('val-wh');
-  const valCo2 = $<HTMLDivElement>('val-co2');
-  const uartLine = $<HTMLElement>('uart-line');
-
-  function syncUiControls() {
-    valAssist.textContent = String(assistLevel);
-    btnPower.classList.toggle('on', powerOn);
-    btnBrake.classList.toggle('active', brakeHeld);
-    btnSolar.classList.toggle('active', solarCharger);
-    slCadence.value = String(Math.round(targetCadenceRpm));
-    lblCadence.textContent = `${Math.round(targetCadenceRpm)} RPM`;
-    slGrade.value = String(gradePercent);
-    lblGrade.textContent = `${gradePercent >= 0 ? '+' : ''}${gradePercent.toFixed(1)}%`;
-    slSteer.value = String(Math.round(steerDeg));
-    lblSteer.textContent = `${Math.round(steerDeg)}°`;
+    if (!this.initialized && !this.initializing) {
+      this.initializing = true;
+      await this.boot(requestedVehicle ?? this.vehicle);
+      this.initializing = false;
+      this.initialized = true;
+    } else if (this.initialized) {
+      this.scene.resize();
+      if (requestedVehicle && requestedVehicle !== this.vehicle) {
+        this.switchVehicle(requestedVehicle);
+      }
+    }
+    this.lastFrameTime = performance.now();
   }
 
-  btnPower.addEventListener('click', () => {
-    powerOn = !powerOn;
-    if (!powerOn) {
-      dropComms = false;
-      msSinceValues = 0;
-    }
-    syncUiControls();
-  });
+  public deactivate(): void {
+    this.active = false;
+    $<HTMLDivElement>('sim-shell').classList.add('hidden');
+  }
 
-  btnPasDown.addEventListener('click', () => {
-    assistLevel = Math.max(0, assistLevel - 1);
-    syncUiControls();
-  });
+  private async boot(startVehicle: VehicleId): Promise<void> {
+    this.vehicle = startVehicle;
+    const loadingOverlay = $<HTMLDivElement>('loading-overlay');
+    const loadingStatus = $<HTMLParagraphElement>('loading-status');
 
-  btnPasUp.addEventListener('click', () => {
-    assistLevel = Math.min(5, assistLevel + 1);
-    syncUiControls();
-  });
+    this.scene = new EbikeScene($<HTMLDivElement>('viewport'));
+    this.oled = new OledDisplay($<HTMLCanvasElement>('oled-canvas'));
+    this.chart = new TelemetryChart($<HTMLCanvasElement>('telemetry-chart'));
 
-  const setBrake = (active: boolean) => {
-    brakeHeld = active;
-    syncUiControls();
-  };
-  btnBrake.addEventListener('pointerdown', () => setBrake(true));
-  window.addEventListener('pointerup', () => {
-    if (brakeHeld && !keys.has('Space')) setBrake(false);
-  });
-
-  slCadence.addEventListener('input', () => {
-    targetCadenceRpm = Number(slCadence.value);
-    lblCadence.textContent = `${Math.round(targetCadenceRpm)} RPM`;
-  });
-
-  slGrade.addEventListener('input', () => {
-    gradePercent = Number(slGrade.value);
-    lblGrade.textContent = `${gradePercent >= 0 ? '+' : ''}${gradePercent.toFixed(1)}%`;
-  });
-
-  slSteer.addEventListener('input', () => {
-    steerDeg = Number(slSteer.value);
-    lblSteer.textContent = `${Math.round(steerDeg)}°`;
-  });
-
-  btnSolar.addEventListener('click', () => {
-    solarCharger = !solarCharger;
-    if (solarCharger) {
-      targetCadenceRpm = 0;
-      ride.gridShare = 0;
-      slGridShare.value = '0';
-      lblGridShare.textContent = '0% Grid (100% Solar)';
-    }
-    syncUiControls();
-  });
-
-  btnMotorTemp.addEventListener('click', () => {
-    controller.cfg.ignoreMotorTemp = !controller.cfg.ignoreMotorTemp;
-    const enabled = !controller.cfg.ignoreMotorTemp;
-    btnMotorTemp.classList.toggle('active', enabled);
-    btnMotorTemp.textContent = `Hub Temp Sensor: ${enabled ? 'ON' : 'OFF'}`;
-  });
-
-  // Fault Injection buttons (testing controller.cpp safety state machine)
-  $<HTMLButtonElement>('flt-comms').addEventListener('click', () => {
-    dropComms = true;
-    msSinceValues = 1200;
-  });
-  $<HTMLButtonElement>('flt-overa').addEventListener('click', () => {
-    overcurrentSpikeTicks = 6;
-  });
-  $<HTMLButtonElement>('flt-heat').addEventListener('click', () => {
-    plant.tempFet = Math.min(95, plant.tempFet + 15);
-    plant.tempMotor = Math.min(108, plant.tempMotor + 15);
-  });
-  $<HTMLButtonElement>('flt-drain').addEventListener('click', () => {
-    plant.soc = 0.0;
-    lastPackVoltage = 38.4;
-  });
-
-  // Camera switching
-  const camPills = $<HTMLDivElement>('cam-pills');
-  camPills.addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement).closest('button[data-cam]') as HTMLButtonElement | null;
-    if (!btn) return;
-    const mode = btn.dataset.cam as CameraMode;
-    camPills.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
-    btn.classList.add('active');
-    scene.snapCamera(mode, [lastChassisX, lastChassisY, lastChassisZ]);
-  });
-
-  btnColliders.addEventListener('click', () => {
-    showColliders = !showColliders;
-    btnColliders.classList.toggle('active', showColliders);
-  });
-
-  btnPause.addEventListener('click', () => {
-    paused = !paused;
-    btnPause.textContent = paused ? 'Resume' : 'Pause';
-    btnPause.classList.toggle('active', paused);
-  });
-
-  btnReset.addEventListener('click', () => {
-    engine.reset();
-    ride.reset();
-    chart.reset();
-    plant.soc = 0.86;
-    plant.tempFet = 28;
-    plant.tempMotor = 26;
-    dropComms = false;
-    msSinceValues = 0;
-    overcurrentSpikeTicks = 0;
-    solarCharger = false;
-    powerOn = true;
-    assistLevel = 3;
-    targetCadenceRpm = 68;
-    gradePercent = 0;
-    steerDeg = 0;
-    brakeHeld = false;
-    lastUartUpdateS = -1;
-    lastChartUpdateS = -1;
-    syncUiControls();
-    scene.snapCamera(scene.cameraMode, [0, 0, 0.33]);
-  });
-
-  slGridShare.addEventListener('input', () => {
-    const pct = Number(slGridShare.value);
-    ride.gridShare = pct / 100;
-    lblGridShare.textContent = pct === 0 ? '0% Grid (100% Solar)' : `${pct}% Grid`;
-  });
-
-  // Keyboard controls
-  const keys = new Set<string>();
-  window.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement) return;
-    keys.add(e.code);
-    if (e.code === 'Space') {
-      e.preventDefault();
-      setBrake(true);
-    } else if (e.code === 'KeyE') {
-      assistLevel = Math.min(5, assistLevel + 1);
-      syncUiControls();
-    } else if (e.code === 'KeyQ') {
-      assistLevel = Math.max(0, assistLevel - 1);
-      syncUiControls();
-    }
-  });
-  window.addEventListener('keyup', (e) => {
-    keys.delete(e.code);
-    if (e.code === 'Space') setBrake(false);
-  });
-
-  syncUiControls();
-
-  let lastFrameTime = performance.now();
-  let lastChassisX = 0;
-  let lastChassisY = 0;
-  let lastChassisZ = 0.33;
-
-  function tick(now: number) {
-    requestAnimationFrame(tick);
-
-    const frameDtS = Math.min(0.04, Math.max(0.004, (now - lastFrameTime) / 1000));
-    lastFrameTime = now;
-
-    // Continuous keyboard input handling
-    if (keys.has('KeyW') || keys.has('ArrowUp')) {
-      targetCadenceRpm = Math.min(115, targetCadenceRpm + 45 * frameDtS);
-      slCadence.value = String(Math.round(targetCadenceRpm));
-      lblCadence.textContent = `${Math.round(targetCadenceRpm)} RPM`;
-    }
-    if (keys.has('KeyS') || keys.has('ArrowDown')) {
-      targetCadenceRpm = Math.max(0, targetCadenceRpm - 55 * frameDtS);
-      slCadence.value = String(Math.round(targetCadenceRpm));
-      lblCadence.textContent = `${Math.round(targetCadenceRpm)} RPM`;
-    }
-    if (keys.has('KeyA') || keys.has('ArrowLeft')) {
-      steerDeg = Math.min(25, steerDeg + 50 * frameDtS);
-      slSteer.value = String(Math.round(steerDeg));
-      lblSteer.textContent = `${Math.round(steerDeg)}°`;
-    } else if (keys.has('KeyD') || keys.has('ArrowRight')) {
-      steerDeg = Math.max(-25, steerDeg - 50 * frameDtS);
-      slSteer.value = String(Math.round(steerDeg));
-      lblSteer.textContent = `${Math.round(steerDeg)}°`;
-    } else if (Math.abs(steerDeg) > 0.2 && document.activeElement !== slSteer) {
-      // Gentle self-centering when not holding A/D or dragging slider
-      steerDeg *= Math.pow(0.08, frameDtS);
-      if (Math.abs(steerDeg) < 0.2) steerDeg = 0;
-      slSteer.value = String(Math.round(steerDeg));
-      lblSteer.textContent = `${Math.round(steerDeg)}°`;
+    try {
+      loadingStatus.textContent = 'Loading @mujoco/mujoco WebAssembly physics engine…';
+      await this.engine.init(this.vehicle);
+      this.scene.setVehicleVisibility(this.vehicle);
+      this.scene.snapCamera('hero', [0, 0, 0.33], this.vehicle);
+      loadingOverlay.classList.add('hidden');
+    } catch (err) {
+      loadingStatus.textContent = `MuJoCo init error: ${err instanceof Error ? err.message : String(err)}`;
+      console.error(err);
+      return;
     }
 
-    if (paused) return;
+    this.ride.gridShare = this.vehicle === 'david_solar_trike' ? 0 : 1;
+    this.bindControls();
+    this.syncUiControls();
+    this.lastFrameTime = performance.now();
+    requestAnimationFrame((t) => this.tick(t));
+  }
 
-    // 1. Step electrical + thermal plant with previous controller current command
-    const spike = overcurrentSpikeTicks > 0;
-    if (spike) overcurrentSpikeTicks--;
+  private switchVehicle(next: VehicleId): void {
+    this.vehicle = next;
+    this.engine.loadVehicle(next);
+    this.scene.setVehicleVisibility(next);
+    this.ride.reset();
+    this.chart.reset();
+    this.ride.gridShare = next === 'david_solar_trike' ? 0 : 1;
+    this.lastUartUpdateS = -1;
+    this.lastChartUpdateS = -1;
+    this.lastChassisPos = [0, 0, 0.33];
+    this.scene.snapCamera(this.scene.cameraMode, [0, 0, 0.33], next);
+    this.syncUiControls();
+  }
 
-    // Step MuJoCo physics
+  private syncUiControls(): void {
+    $<HTMLSpanElement>('val-assist').textContent = String(this.assistLevel);
+    $<HTMLButtonElement>('btn-power').classList.toggle('on', this.powerOn);
+    $<HTMLButtonElement>('btn-brake').classList.toggle('active', this.brakeHeld);
+    $<HTMLButtonElement>('btn-solar').classList.toggle('active', this.stationaryCharger);
+
+    $<HTMLInputElement>('sl-cadence').value = String(Math.round(this.targetCadenceRpm));
+    $<HTMLElement>('lbl-cadence').textContent = `${Math.round(this.targetCadenceRpm)} RPM`;
+
+    $<HTMLInputElement>('sl-sun').value = String(Math.round(this.sunIrradianceWm2));
+    $<HTMLElement>('lbl-sun').textContent = `${Math.round(this.sunIrradianceWm2)} W/m²`;
+    $<HTMLDivElement>('row-sun').style.display = this.vehicle === 'david_solar_trike' ? 'block' : 'none';
+    $<HTMLDivElement>('livery-pills').style.display = this.vehicle === 'david_solar_trike' ? 'flex' : 'none';
+
+    $<HTMLInputElement>('sl-grade').value = String(this.gradePercent);
+    $<HTMLElement>('lbl-grade').textContent = `${this.gradePercent >= 0 ? '+' : ''}${this.gradePercent.toFixed(1)}%`;
+
+    $<HTMLInputElement>('sl-steer').value = String(Math.round(this.steerDeg));
+    $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
+
+    const pct = Math.round(this.ride.gridShare * 100);
+    $<HTMLInputElement>('sl-grid-share').value = String(pct);
+    $<HTMLElement>('lbl-grid-share').textContent = pct === 0 ? '0% Grid (100% Solar)' : `${pct}% Grid`;
+
+    $<HTMLDivElement>('veh-pills')
+      .querySelectorAll<HTMLButtonElement>('button')
+      .forEach((b) => b.classList.toggle('active', b.dataset.veh === this.vehicle));
+    $<HTMLDivElement>('livery-pills')
+      .querySelectorAll<HTMLButtonElement>('button')
+      .forEach((b) => b.classList.toggle('active', b.dataset.livery === this.livery));
+  }
+
+  private bindControls(): void {
+    $<HTMLDivElement>('veh-pills').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-veh]') as HTMLButtonElement | null;
+      if (btn && btn.dataset.veh !== this.vehicle) {
+        this.switchVehicle(btn.dataset.veh as VehicleId);
+      }
+    });
+
+    $<HTMLDivElement>('livery-pills').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-livery]') as HTMLButtonElement | null;
+      if (btn) {
+        this.livery = btn.dataset.livery as TrikeLivery;
+        this.syncUiControls();
+      }
+    });
+
+    $<HTMLButtonElement>('btn-power').addEventListener('click', () => {
+      this.powerOn = !this.powerOn;
+      if (!this.powerOn) {
+        this.dropComms = false;
+        this.msSinceValues = 0;
+      }
+      this.syncUiControls();
+    });
+
+    $<HTMLButtonElement>('btn-pas-down').addEventListener('click', () => {
+      this.assistLevel = Math.max(0, this.assistLevel - 1);
+      this.syncUiControls();
+    });
+
+    $<HTMLButtonElement>('btn-pas-up').addEventListener('click', () => {
+      this.assistLevel = Math.min(5, this.assistLevel + 1);
+      this.syncUiControls();
+    });
+
+    const setBrake = (active: boolean) => {
+      this.brakeHeld = active;
+      this.syncUiControls();
+    };
+    $<HTMLButtonElement>('btn-brake').addEventListener('pointerdown', () => setBrake(true));
+    window.addEventListener('pointerup', () => {
+      if (this.brakeHeld && !this.keys.has('Space')) setBrake(false);
+    });
+
+    $<HTMLInputElement>('sl-cadence').addEventListener('input', (e) => {
+      this.targetCadenceRpm = Number((e.target as HTMLInputElement).value);
+      $<HTMLElement>('lbl-cadence').textContent = `${Math.round(this.targetCadenceRpm)} RPM`;
+    });
+
+    $<HTMLInputElement>('sl-sun').addEventListener('input', (e) => {
+      this.sunIrradianceWm2 = Number((e.target as HTMLInputElement).value);
+      $<HTMLElement>('lbl-sun').textContent = `${Math.round(this.sunIrradianceWm2)} W/m²`;
+    });
+
+    $<HTMLInputElement>('sl-grade').addEventListener('input', (e) => {
+      this.gradePercent = Number((e.target as HTMLInputElement).value);
+      $<HTMLElement>('lbl-grade').textContent = `${this.gradePercent >= 0 ? '+' : ''}${this.gradePercent.toFixed(1)}%`;
+    });
+
+    $<HTMLInputElement>('sl-steer').addEventListener('input', (e) => {
+      this.steerDeg = Number((e.target as HTMLInputElement).value);
+      $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
+    });
+
+    $<HTMLButtonElement>('btn-solar').addEventListener('click', () => {
+      this.stationaryCharger = !this.stationaryCharger;
+      if (this.stationaryCharger) {
+        this.targetCadenceRpm = 0;
+        this.ride.gridShare = 0;
+      }
+      this.syncUiControls();
+    });
+
+    $<HTMLButtonElement>('btn-motor-temp-sensor').addEventListener('click', (e) => {
+      this.controller.cfg.ignoreMotorTemp = !this.controller.cfg.ignoreMotorTemp;
+      const enabled = !this.controller.cfg.ignoreMotorTemp;
+      const btn = e.currentTarget as HTMLButtonElement;
+      btn.classList.toggle('active', enabled);
+      btn.textContent = `Hub Temp Sensor: ${enabled ? 'ON' : 'OFF'}`;
+    });
+
+    $<HTMLButtonElement>('flt-comms').addEventListener('click', () => {
+      this.dropComms = true;
+      this.msSinceValues = 1200;
+    });
+    $<HTMLButtonElement>('flt-overa').addEventListener('click', () => {
+      this.overcurrentSpikeTicks = 6;
+    });
+    $<HTMLButtonElement>('flt-heat').addEventListener('click', () => {
+      this.plant.tempFet = Math.min(95, this.plant.tempFet + 15);
+      this.plant.tempMotor = Math.min(108, this.plant.tempMotor + 15);
+    });
+    $<HTMLButtonElement>('flt-drain').addEventListener('click', () => {
+      this.plant.soc = 0.0;
+      this.lastPackVoltage = 38.4;
+    });
+
+    const camPills = $<HTMLDivElement>('cam-pills');
+    camPills.addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-cam]') as HTMLButtonElement | null;
+      if (!btn) return;
+      camPills.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      this.scene.snapCamera(btn.dataset.cam as CameraMode, this.lastChassisPos, this.vehicle);
+    });
+
+    $<HTMLButtonElement>('btn-colliders').addEventListener('click', (e) => {
+      this.showColliders = !this.showColliders;
+      (e.currentTarget as HTMLButtonElement).classList.toggle('active', this.showColliders);
+    });
+
+    $<HTMLButtonElement>('btn-pause').addEventListener('click', (e) => {
+      this.paused = !this.paused;
+      const btn = e.currentTarget as HTMLButtonElement;
+      btn.textContent = this.paused ? 'Resume' : 'Pause';
+      btn.classList.toggle('active', this.paused);
+    });
+
+    $<HTMLButtonElement>('btn-reset').addEventListener('click', () => {
+      this.engine.reset();
+      this.ride.reset();
+      this.chart.reset();
+      this.plant.soc = 0.86;
+      this.plant.tempFet = 28;
+      this.plant.tempMotor = 26;
+      this.dropComms = false;
+      this.msSinceValues = 0;
+      this.overcurrentSpikeTicks = 0;
+      this.stationaryCharger = false;
+      this.powerOn = true;
+      this.assistLevel = 3;
+      this.targetCadenceRpm = 68;
+      this.gradePercent = 0;
+      this.steerDeg = 0;
+      this.brakeHeld = false;
+      this.lastUartUpdateS = -1;
+      this.lastChartUpdateS = -1;
+      this.syncUiControls();
+      this.scene.snapCamera(this.scene.cameraMode, [0, 0, 0.33], this.vehicle);
+    });
+
+    $<HTMLInputElement>('sl-grid-share').addEventListener('input', (e) => {
+      const pct = Number((e.target as HTMLInputElement).value);
+      this.ride.gridShare = pct / 100;
+      $<HTMLElement>('lbl-grid-share').textContent = pct === 0 ? '0% Grid (100% Solar)' : `${pct}% Grid`;
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (!this.active || e.target instanceof HTMLInputElement) return;
+      this.keys.add(e.code);
+      if (e.code === 'Space') {
+        e.preventDefault();
+        setBrake(true);
+      } else if (e.code === 'KeyE') {
+        this.assistLevel = Math.min(5, this.assistLevel + 1);
+        this.syncUiControls();
+      } else if (e.code === 'KeyQ') {
+        this.assistLevel = Math.max(0, this.assistLevel - 1);
+        this.syncUiControls();
+      }
+    });
+    window.addEventListener('keyup', (e) => {
+      this.keys.delete(e.code);
+      if (e.code === 'Space' && this.active) setBrake(false);
+    });
+  }
+
+  private tick(now: number): void {
+    requestAnimationFrame((t) => this.tick(t));
+    if (!this.active || this.paused) {
+      this.lastFrameTime = now;
+      return;
+    }
+
+    const frameDtS = Math.min(0.04, Math.max(0.004, (now - this.lastFrameTime) / 1000));
+    this.lastFrameTime = now;
+
+    if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) {
+      this.targetCadenceRpm = Math.min(115, this.targetCadenceRpm + 45 * frameDtS);
+      $<HTMLInputElement>('sl-cadence').value = String(Math.round(this.targetCadenceRpm));
+      $<HTMLElement>('lbl-cadence').textContent = `${Math.round(this.targetCadenceRpm)} RPM`;
+    }
+    if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) {
+      this.targetCadenceRpm = Math.max(0, this.targetCadenceRpm - 55 * frameDtS);
+      $<HTMLInputElement>('sl-cadence').value = String(Math.round(this.targetCadenceRpm));
+      $<HTMLElement>('lbl-cadence').textContent = `${Math.round(this.targetCadenceRpm)} RPM`;
+    }
+    if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) {
+      this.steerDeg = Math.min(25, this.steerDeg + 50 * frameDtS);
+      $<HTMLInputElement>('sl-steer').value = String(Math.round(this.steerDeg));
+      $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
+    } else if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) {
+      this.steerDeg = Math.max(-25, this.steerDeg - 50 * frameDtS);
+      $<HTMLInputElement>('sl-steer').value = String(Math.round(this.steerDeg));
+      $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
+    } else if (Math.abs(this.steerDeg) > 0.2 && document.activeElement !== $<HTMLInputElement>('sl-steer')) {
+      this.steerDeg *= Math.pow(0.08, frameDtS);
+      if (Math.abs(this.steerDeg) < 0.2) this.steerDeg = 0;
+      $<HTMLInputElement>('sl-steer').value = String(Math.round(this.steerDeg));
+      $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
+    }
+
+    const spike = this.overcurrentSpikeTicks > 0;
+    if (spike) this.overcurrentSpikeTicks--;
+
     const motorTorque =
-      lastCtrlOut.state === 'RUN' ? lastCtrlOut.motorCurrent * plant.wheelTorquePerAmp : 0;
+      this.lastCtrlOut.state === 'RUN' ? this.lastCtrlOut.motorCurrent * this.plant.wheelTorquePerAmp : 0;
 
-    const snap = engine.step(
+    const snap = this.engine.step(
       {
-        targetCadenceRpm: solarCharger ? 0 : targetCadenceRpm,
+        targetCadenceRpm: this.stationaryCharger ? 0 : this.targetCadenceRpm,
         motorTorqueNm: motorTorque,
-        brake: brakeHeld || solarCharger,
-        steerDeg,
-        gradePercent,
-        captureContacts: showColliders,
+        brake: this.brakeHeld || this.stationaryCharger,
+        steerDeg: this.steerDeg,
+        gradePercent: this.gradePercent,
+        captureContacts: this.showColliders,
       },
       frameDtS
     );
 
-    lastChassisX = snap.chassisX;
-    lastChassisY = snap.chassisY;
-    lastChassisZ = snap.chassisZ;
+    this.lastChassisPos = [snap.chassisX, snap.chassisY, snap.chassisZ];
 
-    // 2. Step electrical & thermal plant using real MuJoCo wheel speed
-    const pState = plant.step(
-      lastCtrlOut.motorCurrent,
+    // David's 260W solar canopy harvests live PV power while riding!
+    const roadSolarW =
+      this.vehicle === 'david_solar_trike' && !this.stationaryCharger
+        ? (this.sunIrradianceWm2 / 1000) * 260
+        : 0;
+    const stationarySolarW =
+      this.vehicle === 'david_solar_trike' ? (this.sunIrradianceWm2 / 1000) * 260 : 110;
+
+    const pState = this.plant.step(
+      this.lastCtrlOut.motorCurrent,
       snap.rearWheelOmega,
       snap.speedMs,
-      solarCharger,
-      lastCtrlOut.chargeEnable,
-      110, // 110W MPPT solar array when charging
+      this.stationaryCharger,
+      this.lastCtrlOut.chargeEnable,
+      stationarySolarW,
       spike,
-      frameDtS
+      frameDtS,
+      roadSolarW
     );
-    lastBatteryCurrent = pState.batteryCurrent;
-    lastPackVoltage = pState.packVoltage;
+    this.lastBatteryCurrent = pState.batteryCurrent;
+    this.lastPackVoltage = pState.packVoltage;
 
-    // 3. Step open-ebike-kit v1 firmware controller (exact controller.cpp logic)
-    if (dropComms) msSinceValues += frameDtS * 1000;
-    else msSinceValues = 20;
+    if (this.dropComms) this.msSinceValues += frameDtS * 1000;
+    else this.msSinceValues = 20;
 
-    lastCtrlOut = controller.step(
+    this.lastCtrlOut = this.controller.step(
       {
-        powerOn,
-        brake: brakeHeld,
-        chargerPresent: solarCharger,
-        assistLevel,
+        powerOn: this.powerOn,
+        brake: this.brakeHeld,
+        chargerPresent: this.stationaryCharger,
+        assistLevel: this.assistLevel,
         cadenceRpm: snap.crankRpm,
         speedKmh: snap.speedKmh,
-        packVoltage: lastPackVoltage,
-        batteryCurrent: lastBatteryCurrent,
+        packVoltage: this.lastPackVoltage,
+        batteryCurrent: this.lastBatteryCurrent,
         tempFet: pState.tempFet,
         tempMotor: pState.tempMotor,
         vescFault: 0,
-        msSinceValues,
+        msSinceValues: this.msSinceValues,
       },
       frameDtS * 1000
     );
 
-    // 4. Detect 8-magnet PAS disc pulse passing sensor
-    const magnetSector = Math.floor((((snap.crankAngleRad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4));
-    if (magnetSector !== lastMagnetSector && snap.crankRpm > 3) {
-      lastMagnetSector = magnetSector;
-      pasPulseTimer = 0.08;
+    const sector = Math.floor(
+      (((snap.crankAngleRad % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 4)
+    );
+    if (sector !== this.lastMagnetSector && snap.crankRpm > 3) {
+      this.lastMagnetSector = sector;
+      this.pasPulseTimer = 0.08;
     } else {
-      pasPulseTimer = Math.max(0, pasPulseTimer - frameDtS);
+      this.pasPulseTimer = Math.max(0, this.pasPulseTimer - frameDtS);
     }
 
-    // 5. Update Pi Zero 2 W Ride & CO2 tracker (dashboard/co2.py)
-    ride.add(snap.simTimeS * 1000, snap.speedKmh, pState.packVoltage, pState.batteryCurrent);
+    this.ride.add(snap.simTimeS * 1000, snap.speedKmh, pState.packVoltage, pState.batteryCurrent);
 
-    // 6. Sync Three.js 3D e-bike & render frame
-    scene.sync(snap.poses, {
+    this.scene.sync(snap.poses, {
+      vehicle: this.vehicle,
+      livery: this.livery,
       soc: pState.soc,
-      motorCurrent: lastCtrlOut.motorCurrent,
+      motorCurrent: this.lastCtrlOut.motorCurrent,
       tempFet: pState.tempFet,
-      brake: brakeHeld,
-      solarActive: solarCharger,
-      pasPulse: pasPulseTimer > 0,
-      showColliders,
+      brake: this.brakeHeld,
+      solarActive: this.stationaryCharger,
+      solarPowerW: pState.solarPowerW,
+      pasPulse: this.pasPulseTimer > 0,
+      showColliders: this.showColliders,
       contacts: snap.contacts,
     });
 
-    // 7. Update SH1106 1.3" OLED display
-    oled.render({
+    this.oled.render({
       speedKmh: snap.speedKmh,
-      assistLevel,
-      state: lastCtrlOut.state,
-      fault: lastCtrlOut.fault,
+      assistLevel: this.assistLevel,
+      state: this.lastCtrlOut.state,
+      fault: this.lastCtrlOut.fault,
       packVoltage: pState.packVoltage,
       soc: pState.soc,
       batteryCurrent: pState.batteryCurrent,
-      motorCurrent: lastCtrlOut.motorCurrent,
+      motorCurrent: this.lastCtrlOut.motorCurrent,
       cadenceRpm: snap.crankRpm,
-      brake: brakeHeld,
+      brake: this.brakeHeld,
       solarW: pState.solarPowerW,
     });
 
-    // 8. Update HUD readouts
-    const pillClass = `state-pill state-${lastCtrlOut.state.toLowerCase()}`;
-    statePill.className = pillClass;
+    const statePill = $<HTMLSpanElement>('state-pill');
+    statePill.className = `state-pill state-${this.lastCtrlOut.state.toLowerCase()}`;
     statePill.textContent =
-      lastCtrlOut.state === 'FAULT' ? `FAULT: ${lastCtrlOut.fault}` : lastCtrlOut.state;
+      this.lastCtrlOut.state === 'FAULT' ? `FAULT: ${this.lastCtrlOut.fault}` : this.lastCtrlOut.state;
 
-    kpiSpeed.textContent = snap.speedKmh.toFixed(1);
-    kpiTaper.textContent =
+    $<HTMLSpanElement>('kpi-speed').textContent = snap.speedKmh.toFixed(1);
+    $<HTMLDivElement>('kpi-taper').textContent =
       snap.speedKmh >= 25
         ? 'EPAC 25 km/h cap (0%)'
         : snap.speedKmh > 22
         ? `Tapering (${Math.round(pState.speedDerateFactor * 100)}%)`
         : 'EPAC taper 22→25 km/h';
 
-    kpiPower.textContent = String(Math.round(pState.electricalPowerW));
-    kpiBatA.textContent = `${pState.batteryCurrent.toFixed(2)} A / 4.58 A max`;
-    kpiMotorA.textContent = lastCtrlOut.motorCurrent.toFixed(2);
-    kpiTorque.textContent = `${pState.motorTorqueNm.toFixed(1)} N·m axle`;
-    kpiVolts.textContent = pState.packVoltage.toFixed(1);
-    kpiSoc.textContent = `SOC ${Math.round(pState.soc * 100)}% (13S)`;
-    kpiFet.textContent = pState.tempFet.toFixed(1);
-    kpiFetSub.textContent =
+    $<HTMLSpanElement>('kpi-power').textContent = String(Math.round(pState.electricalPowerW));
+    $<HTMLDivElement>('kpi-bat-a').textContent = `${pState.batteryCurrent.toFixed(2)} A / 4.58 A max`;
+    $<HTMLSpanElement>('kpi-motor-a').textContent = this.lastCtrlOut.motorCurrent.toFixed(2);
+    $<HTMLDivElement>('kpi-torque').textContent = `${pState.motorTorqueNm.toFixed(1)} N·m axle`;
+    $<HTMLSpanElement>('kpi-volts').textContent = pState.packVoltage.toFixed(1);
+    $<HTMLDivElement>('kpi-soc').textContent = `SOC ${Math.round(pState.soc * 100)}% (13S)`;
+    $<HTMLSpanElement>('kpi-fet').textContent = pState.tempFet.toFixed(1);
+    $<HTMLDivElement>('kpi-fet-sub').textContent =
       pState.tempFet >= 70
         ? `Thermal derate ${Math.round(pState.thermalDerateFactor * 100)}%`
         : 'Derate 70° / Cut 85°';
-    kpiMotorT.textContent = pState.tempMotor.toFixed(1);
-    lblTrackPos.textContent = `x = ${snap.chassisX.toFixed(1)} m · z = ${(snap.chassisZ - 0.33).toFixed(2)} m`;
 
-    valKm.textContent = `${ride.km.toFixed(2)} km`;
-    valWh.textContent = `${ride.wh.toFixed(1)} Wh`;
-    const co2G = ride.co2SavedG();
-    valCo2.textContent = Math.abs(co2G) >= 1000 ? `${(co2G / 1000).toFixed(2)} kg` : `${co2G.toFixed(1)} g`;
+    $<HTMLSpanElement>('kpi-solar').textContent = `+${Math.round(pState.solarPowerW)}`;
+    const netW = Math.round(pState.solarPowerW - Math.max(0, pState.electricalPowerW));
+    $<HTMLDivElement>('kpi-net-balance').textContent =
+      netW >= 0 ? `Net +${netW} W (charging!)` : `Net ${netW} W (from pack)`;
 
-    // Sparkline chart (~12 Hz)
-    if (snap.simTimeS - lastChartUpdateS >= 0.08) {
-      lastChartUpdateS = snap.simTimeS;
-      chart.push(snap.speedKmh, pState.electricalPowerW);
-      chart.render();
+    $<HTMLSpanElement>('lbl-track-pos').textContent =
+      `x = ${snap.chassisX.toFixed(1)} m · z = ${(snap.chassisZ - 0.33).toFixed(2)} m`;
+
+    $<HTMLDivElement>('val-km').textContent = `${this.ride.km.toFixed(2)} km`;
+    $<HTMLDivElement>('val-wh').textContent = `${this.ride.wh.toFixed(1)} Wh`;
+    const co2G = this.ride.co2SavedG();
+    $<HTMLDivElement>('val-co2').textContent =
+      Math.abs(co2G) >= 1000 ? `${(co2G / 1000).toFixed(2)} kg` : `${co2G.toFixed(1)} g`;
+
+    if (snap.simTimeS - this.lastChartUpdateS >= 0.08) {
+      this.lastChartUpdateS = snap.simTimeS;
+      this.chart.push(snap.speedKmh, pState.electricalPowerW);
+      this.chart.render();
     }
 
-    // $EBK UART telemetry stream (every 500 ms per config.h TELEM_EVERY_MS)
-    if (snap.simTimeS - lastUartUpdateS >= 0.5) {
-      lastUartUpdateS = snap.simTimeS;
-      uartLine.textContent = formatEbkLine({
+    if (snap.simTimeS - this.lastUartUpdateS >= 0.5) {
+      this.lastUartUpdateS = snap.simTimeS;
+      $<HTMLElement>('uart-line').textContent = formatEbkLine({
         ms: snap.simTimeS * 1000,
-        state: lastCtrlOut.state,
-        fault: lastCtrlOut.fault,
+        state: this.lastCtrlOut.state,
+        fault: this.lastCtrlOut.fault,
         speedKmh: snap.speedKmh,
         packV: pState.packVoltage,
         batteryA: pState.batteryCurrent,
-        level: assistLevel,
-        motorA: lastCtrlOut.motorCurrent,
+        level: this.assistLevel,
+        motorA: this.lastCtrlOut.motorCurrent,
         solarV: pState.solarVoltage,
         solarW: pState.solarPowerW,
       });
     }
   }
-
-  requestAnimationFrame(tick);
 }
 
-main();
+// ============================================================
+// SPA HASH ROUTER
+// ============================================================
+const simApp = new SimulatorApp();
+const cadStudio = new CadStudioController();
+const pageContent = $<HTMLElement>('page-content');
+let pendingCadPart: CadPartId | undefined;
+let pendingSimVehicle: VehicleId | undefined;
+
+const navCallbacks: PortalNavCallbacks = {
+  openSim: (vehicle) => {
+    pendingSimVehicle = vehicle;
+    window.location.hash = '#sim';
+  },
+  openCad: (partId) => {
+    pendingCadPart = partId;
+    window.location.hash = '#cad';
+  },
+  navigate: (route) => {
+    window.location.hash = `#${route}`;
+  },
+};
+
+function renderRoute() {
+  const raw = window.location.hash.replace(/^#/, '') || 'home';
+  const validRoutes = ['home', 'sim', 'components', 'cad', 'ip-legal', 'build'];
+  const route = validRoutes.includes(raw) ? raw : 'home';
+
+  document.querySelectorAll<HTMLAnchorElement>('#site-links a').forEach((a) => {
+    a.classList.toggle('active', a.dataset.route === route);
+  });
+
+  cadStudio.unmount();
+
+  if (route === 'sim') {
+    document.body.classList.add('mode-sim');
+    pageContent.classList.add('hidden');
+    const v = pendingSimVehicle;
+    pendingSimVehicle = undefined;
+    void simApp.activate(v);
+    return;
+  }
+
+  document.body.classList.remove('mode-sim');
+  simApp.deactivate();
+  pageContent.classList.remove('hidden');
+  window.scrollTo(0, 0);
+
+  if (route === 'home') {
+    renderHomePage(pageContent, navCallbacks);
+  } else if (route === 'components') {
+    renderComponentsPage(pageContent, navCallbacks);
+  } else if (route === 'cad') {
+    const p = pendingCadPart;
+    pendingCadPart = undefined;
+    cadStudio.mount(pageContent, p);
+  } else if (route === 'ip-legal') {
+    renderIpLegalPage(pageContent);
+  } else if (route === 'build') {
+    renderBuildGuidePage(pageContent, navCallbacks);
+  }
+}
+
+window.addEventListener('hashchange', renderRoute);
+renderRoute();

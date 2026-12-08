@@ -236,7 +236,8 @@ export class EbikeElectricalPlant {
     chargeEnable: boolean,
     solarPanelW: number,
     overcurrentSpike: boolean,
-    dtS: number
+    dtS: number,
+    roadSolarHarvestW = 0
   ): PlantState {
     const ocv = this.getOpenCircuitVoltage(this.soc);
 
@@ -255,7 +256,7 @@ export class EbikeElectricalPlant {
 
     let solarVoltage = 0;
     let solarPowerW = 0;
-    let batteryCurrent = electricalPowerW / Math.max(35, ocv);
+    let netPackCurrentA = electricalPowerW / Math.max(35, ocv);
 
     if (chargerPresent) {
       solarVoltage = 54.6;
@@ -264,26 +265,40 @@ export class EbikeElectricalPlant {
         const cvTaper = Math.min(1, Math.max(0.1, (54.6 - ocv) / 2.2));
         solarPowerW = solarPanelW * cvTaper;
         const chargeCurrentA = solarPowerW / Math.max(39, ocv);
-        batteryCurrent = -chargeCurrentA;
+        netPackCurrentA = -chargeCurrentA;
         electricalPowerW = -solarPowerW;
       } else {
         solarPowerW = 0;
-        batteryCurrent = 0;
+        netPackCurrentA = 0;
         electricalPowerW = 0;
       }
+    } else if (roadSolarHarvestW > 0.5) {
+      // David's solar recumbent expedition mode: live overhead PV canopy feeds BMS/MPPT while riding!
+      solarVoltage = 54.6;
+      const cvTaper = this.soc < 0.995 ? Math.min(1, Math.max(0.15, (54.6 - ocv) / 2.0)) : 0;
+      solarPowerW = roadSolarHarvestW * cvTaper;
+      const netPowerW = electricalPowerW - solarPowerW;
+      netPackCurrentA = netPowerW / Math.max(38, ocv);
     }
 
     if (overcurrentSpike) {
-      batteryCurrent = 9.4; // Exceeds 8.0 A batteryCurrentFault
-      electricalPowerW = batteryCurrent * ocv;
+      netPackCurrentA = 9.4; // Exceeds 8.0 A batteryCurrentFault
+      electricalPowerW = netPackCurrentA * ocv;
     }
 
     // Pack voltage with internal resistance sag / charge rise
-    const packVoltage = ocv - batteryCurrent * this.packInternalR;
+    const packVoltage = ocv - netPackCurrentA * this.packInternalR;
 
-    // Integrate SOC (Ah)
-    const dAh = (batteryCurrent * dtS) / 3600;
+    // Integrate SOC (Ah) — negative netPackCurrentA charges the 13S pack on sunny rides!
+    const dAh = (netPackCurrentA * dtS) / 3600;
     this.soc = Math.max(0, Math.min(1, this.soc - dAh / this.capacityAh));
+
+    // Measured motor-side battery draw for controller.cpp 4.58 A power cap
+    const reportedBatteryCurrent = overcurrentSpike
+      ? 9.4
+      : chargerPresent
+      ? 0
+      : Math.max(0, electricalPowerW / Math.max(35, ocv));
 
     // Thermal dynamics (MOSFET + Hub Motor) with speed-dependent airflow cooling
     const airflow = 1.0 + 0.25 * Math.abs(speedMs);
@@ -302,9 +317,9 @@ export class EbikeElectricalPlant {
     return {
       soc: this.soc,
       packVoltage,
-      batteryCurrent: Math.max(0, batteryCurrent),
+      batteryCurrent: reportedBatteryCurrent,
       motorTorqueNm,
-      electricalPowerW,
+      electricalPowerW: chargerPresent ? -solarPowerW : electricalPowerW,
       mechanicalPowerW,
       tempFet: this.tempFet,
       tempMotor: this.tempMotor,

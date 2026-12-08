@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
-// Unified Open E-Bike Kit × Bank on the Climate SPA + Dual-Vehicle MuJoCo WASM Simulator.
+// Unified Open E-Bike Kit × Bank on the Climate SPA + Beginner-Friendly MuJoCo Simulator.
 
 import './style.css';
 import type { CadPartId } from './data/cadParts';
+import { BATTERY_PRESETS, FIRMWARE_PRESETS, MOTOR_PRESETS, SOLAR_PRESETS } from './data/presets';
 import { EbikeScene, type CameraMode, type TrikeLivery } from './scene/ebikeScene';
 import { EbikeController, EbikeElectricalPlant, type ControllerOutputs } from './sim/controller';
 import { formatEbkLine, RideTracker } from './sim/co2';
 import { MujocoEbikeEngine, type VehicleId } from './sim/mujocoEngine';
 import { CadStudioController } from './ui/cadStudio';
+import { renderFirmwarePage, renderQcPage } from './ui/firmwareAndQcPages';
 import { OledDisplay, TelemetryChart } from './ui/oledDisplay';
 import {
   renderBuildGuidePage,
@@ -34,6 +36,14 @@ class SimulatorApp {
 
   private vehicle: VehicleId = 'david_solar_trike';
   private livery: TrikeLivery = 'solo_red';
+  private engineerMode = false;
+
+  // Swappable Garage Hardware & Firmware State
+  private motorId = 'hub_250w';
+  private batteryId = 'pack_48v';
+  private solarId = 'solar_260w';
+  private firmwareId = 'fw_eu_epac';
+
   private paused = false;
   private powerOn = true;
   private assistLevel = 3;
@@ -65,20 +75,23 @@ class SimulatorApp {
   private lastChassisPos: [number, number, number] = [0, 0, 0.33];
   private keys = new Set<string>();
 
-  public async activate(requestedVehicle?: VehicleId): Promise<void> {
+  public async activate(requestedVehicle?: VehicleId, requestedLivery?: TrikeLivery): Promise<void> {
     this.active = true;
-    const simShell = $<HTMLDivElement>('sim-shell');
-    simShell.classList.remove('hidden');
+    $<HTMLDivElement>('sim-shell').classList.remove('hidden');
 
     if (!this.initialized && !this.initializing) {
       this.initializing = true;
+      if (requestedLivery) this.livery = requestedLivery;
       await this.boot(requestedVehicle ?? this.vehicle);
       this.initializing = false;
       this.initialized = true;
     } else if (this.initialized) {
       this.scene.resize();
+      if (requestedLivery) this.livery = requestedLivery;
       if (requestedVehicle && requestedVehicle !== this.vehicle) {
-        this.switchVehicle(requestedVehicle);
+        this.switchVehicle(requestedVehicle, this.livery);
+      } else {
+        this.syncUiControls();
       }
     }
     this.lastFrameTime = performance.now();
@@ -91,6 +104,7 @@ class SimulatorApp {
 
   private async boot(startVehicle: VehicleId): Promise<void> {
     this.vehicle = startVehicle;
+    this.solarId = startVehicle === 'david_solar_trike' ? 'solar_260w' : 'solar_110w';
     const loadingOverlay = $<HTMLDivElement>('loading-overlay');
     const loadingStatus = $<HTMLParagraphElement>('loading-status');
 
@@ -110,73 +124,236 @@ class SimulatorApp {
       return;
     }
 
-    this.ride.gridShare = this.vehicle === 'david_solar_trike' ? 0 : 1;
+    this.populateGarageSelects();
+    this.applyGaragePresets();
     this.bindControls();
     this.syncUiControls();
     this.lastFrameTime = performance.now();
     requestAnimationFrame((t) => this.tick(t));
   }
 
-  private switchVehicle(next: VehicleId): void {
+  private populateGarageSelects(): void {
+    $<HTMLSelectElement>('sel-motor').innerHTML = MOTOR_PRESETS.map(
+      (m) => `<option value="${m.id}">${m.name}</option>`
+    ).join('');
+    $<HTMLSelectElement>('sel-battery').innerHTML = BATTERY_PRESETS.map(
+      (b) => `<option value="${b.id}">${b.name}</option>`
+    ).join('');
+    $<HTMLSelectElement>('sel-solar').innerHTML = SOLAR_PRESETS.map(
+      (s) => `<option value="${s.id}">${s.name}</option>`
+    ).join('');
+    $<HTMLSelectElement>('sel-firmware').innerHTML = FIRMWARE_PRESETS.map(
+      (f) => `<option value="${f.id}">${f.name}</option>`
+    ).join('');
+  }
+
+  private applyGaragePresets(): void {
+    const motor = MOTOR_PRESETS.find((m) => m.id === this.motorId) ?? MOTOR_PRESETS[0];
+    const bat = BATTERY_PRESETS.find((b) => b.id === this.batteryId) ?? BATTERY_PRESETS[1];
+    const solar = SOLAR_PRESETS.find((s) => s.id === this.solarId) ?? SOLAR_PRESETS[2];
+    const fw = FIRMWARE_PRESETS.find((f) => f.id === this.firmwareId) ?? FIRMWARE_PRESETS[0];
+
+    // Apply live hardware specs to physics plant
+    this.plant.wheelTorquePerAmp = motor.wheelTorquePerAmp;
+    this.plant.motorEfficiency = motor.efficiency;
+    this.plant.seriesCells = bat.seriesCells;
+    this.plant.capacityAh = bat.capacityAh;
+
+    // Apply live firmware limits to controller.cpp state machine
+    this.controller.cfg.vMax = bat.vMax;
+    this.controller.cfg.vMin = bat.vMin;
+    this.controller.cfg.maxMotorCurrent = motor.maxMotorCurrentA;
+    this.controller.cfg.batteryCurrentLimit = fw.powerCapW / bat.vMax;
+    this.controller.cfg.batteryCurrentFault = Math.max(8.0, (fw.powerCapW / bat.vMin) * 1.6);
+    this.controller.cfg.taperStartKmh = fw.taperStartKmh;
+    this.controller.cfg.speedLimitKmh = fw.speedLimitKmh;
+    this.controller.cfg.rampAmpsPerS = fw.rampAmpsPerS;
+
+    this.ride.gridShare = solar.peakWatts > 0 ? 0 : 1;
+
+    // Update selects & summaries
+    $<HTMLSelectElement>('sel-motor').value = this.motorId;
+    $<HTMLSelectElement>('sel-battery').value = this.batteryId;
+    $<HTMLSelectElement>('sel-solar').value = this.solarId;
+    $<HTMLSelectElement>('sel-firmware').value = this.firmwareId;
+
+    $<HTMLDivElement>('garage-summary').innerHTML = `
+      <strong>Active Setup:</strong> ${motor.shortLabel} · ${bat.shortLabel} · ${solar.shortLabel} · ${fw.shortLabel}
+      <span class="garage-desc"> — ${fw.description}</span>
+    `;
+    $<HTMLDivElement>('active-build-tags').innerHTML = `
+      <span>${motor.shortLabel}</span>
+      <span>${bat.shortLabel}</span>
+      <span>${solar.shortLabel}</span>
+      <span>${fw.shortLabel}</span>
+    `;
+  }
+
+  private switchVehicle(next: VehicleId, nextLivery?: TrikeLivery): void {
+    const vehicleChanged = next !== this.vehicle;
     this.vehicle = next;
-    this.engine.loadVehicle(next);
-    this.scene.setVehicleVisibility(next);
-    this.ride.reset();
-    this.chart.reset();
-    this.ride.gridShare = next === 'david_solar_trike' ? 0 : 1;
-    this.lastUartUpdateS = -1;
-    this.lastChartUpdateS = -1;
-    this.lastChassisPos = [0, 0, 0.33];
-    this.scene.snapCamera(this.scene.cameraMode, [0, 0, 0.33], next);
+    if (nextLivery) this.livery = nextLivery;
+
+    if (vehicleChanged) {
+      this.engine.loadVehicle(next);
+      this.scene.setVehicleVisibility(next);
+      this.ride.reset();
+      this.chart.reset();
+      this.solarId = next === 'david_solar_trike' ? 'solar_260w' : 'solar_110w';
+      this.applyGaragePresets();
+      this.lastUartUpdateS = -1;
+      this.lastChartUpdateS = -1;
+      this.lastChassisPos = [0, 0, 0.33];
+      this.scene.snapCamera(this.scene.cameraMode, [0, 0, 0.33], next);
+    }
     this.syncUiControls();
   }
 
   private syncUiControls(): void {
+    const activeBikeKey =
+      this.vehicle === 'ebike_v1'
+        ? 'ebike_v1'
+        : this.livery === 'ibn_battuta_silver'
+        ? 'trike_silver'
+        : 'trike_red';
+
+    $<HTMLDivElement>('bike-btns')
+      .querySelectorAll<HTMLButtonElement>('button')
+      .forEach((b) => b.classList.toggle('active', b.dataset.bike === activeBikeKey));
+
+    $<HTMLSpanElement>('lbl-active-bike').textContent =
+      activeBikeKey === 'ebike_v1'
+        ? '26" Commuter E-Bike'
+        : activeBikeKey === 'trike_silver'
+        ? 'Silver “Ibn Battuta” Trike'
+        : 'David’s Solar Trike (Red)';
+
+    // Simple vs Engineer Lab visibility
+    document.querySelectorAll<HTMLElement>('.engineer-only').forEach((el) => {
+      el.classList.toggle('hidden', !this.engineerMode);
+    });
+    $<HTMLDivElement>('mode-pills')
+      .querySelectorAll<HTMLButtonElement>('button')
+      .forEach((b) => b.classList.toggle('active', (b.dataset.mode === 'engineer') === this.engineerMode));
+
     $<HTMLSpanElement>('val-assist').textContent = String(this.assistLevel);
-    $<HTMLButtonElement>('btn-power').classList.toggle('on', this.powerOn);
+    const btnPwr = $<HTMLButtonElement>('btn-power');
+    btnPwr.classList.toggle('on', this.powerOn);
+    btnPwr.textContent = this.powerOn ? 'ON' : 'OFF';
     $<HTMLButtonElement>('btn-brake').classList.toggle('active', this.brakeHeld);
     $<HTMLButtonElement>('btn-solar').classList.toggle('active', this.stationaryCharger);
 
     $<HTMLInputElement>('sl-cadence').value = String(Math.round(this.targetCadenceRpm));
-    $<HTMLElement>('lbl-cadence').textContent = `${Math.round(this.targetCadenceRpm)} RPM`;
+    $<HTMLElement>('lbl-cadence').textContent =
+      this.targetCadenceRpm < 5 ? 'Coasting (0 RPM)' : `${Math.round(this.targetCadenceRpm)} RPM`;
 
+    const sunPct = Math.round(this.sunIrradianceWm2 / 10);
     $<HTMLInputElement>('sl-sun').value = String(Math.round(this.sunIrradianceWm2));
-    $<HTMLElement>('lbl-sun').textContent = `${Math.round(this.sunIrradianceWm2)} W/m²`;
-    $<HTMLDivElement>('row-sun').style.display = this.vehicle === 'david_solar_trike' ? 'block' : 'none';
-    $<HTMLDivElement>('livery-pills').style.display = this.vehicle === 'david_solar_trike' ? 'flex' : 'none';
+    $<HTMLElement>('lbl-sun').textContent =
+      sunPct === 0 ? 'Night (0%)' : sunPct < 55 ? `${sunPct}% Cloudy` : `${sunPct}% Sunny`;
+    $<HTMLDivElement>('quick-sun')
+      .querySelectorAll<HTMLButtonElement>('button')
+      .forEach((b) => b.classList.toggle('active', Number(b.dataset.val) === Math.round(this.sunIrradianceWm2)));
+
+    const solarPreset = SOLAR_PRESETS.find((s) => s.id === this.solarId) ?? SOLAR_PRESETS[0];
+    $<HTMLDivElement>('row-sun').style.display = solarPreset.peakWatts > 0 ? 'block' : 'none';
 
     $<HTMLInputElement>('sl-grade').value = String(this.gradePercent);
-    $<HTMLElement>('lbl-grade').textContent = `${this.gradePercent >= 0 ? '+' : ''}${this.gradePercent.toFixed(1)}%`;
+    $<HTMLElement>('lbl-grade').textContent =
+      this.gradePercent === 0
+        ? 'Flat (0%)'
+        : `${this.gradePercent > 0 ? '+' : ''}${this.gradePercent.toFixed(1)}% Hill`;
+    $<HTMLDivElement>('quick-grade')
+      .querySelectorAll<HTMLButtonElement>('button')
+      .forEach((b) => b.classList.toggle('active', Number(b.dataset.val) === this.gradePercent));
 
     $<HTMLInputElement>('sl-steer').value = String(Math.round(this.steerDeg));
-    $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
-
-    const pct = Math.round(this.ride.gridShare * 100);
-    $<HTMLInputElement>('sl-grid-share').value = String(pct);
-    $<HTMLElement>('lbl-grid-share').textContent = pct === 0 ? '0% Grid (100% Solar)' : `${pct}% Grid`;
-
-    $<HTMLDivElement>('veh-pills')
+    $<HTMLElement>('lbl-steer').textContent =
+      Math.abs(this.steerDeg) < 1
+        ? 'Straight (0°)'
+        : this.steerDeg > 0
+        ? `Left ${Math.round(this.steerDeg)}°`
+        : `Right ${Math.abs(Math.round(this.steerDeg))}°`;
+    $<HTMLDivElement>('quick-steer')
       .querySelectorAll<HTMLButtonElement>('button')
-      .forEach((b) => b.classList.toggle('active', b.dataset.veh === this.vehicle));
-    $<HTMLDivElement>('livery-pills')
-      .querySelectorAll<HTMLButtonElement>('button')
-      .forEach((b) => b.classList.toggle('active', b.dataset.livery === this.livery));
+      .forEach((b) => b.classList.toggle('active', Number(b.dataset.val) === Math.round(this.steerDeg)));
   }
 
   private bindControls(): void {
-    $<HTMLDivElement>('veh-pills').addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest('button[data-veh]') as HTMLButtonElement | null;
-      if (btn && btn.dataset.veh !== this.vehicle) {
-        this.switchVehicle(btn.dataset.veh as VehicleId);
-      }
+    // 1-Click 3-Bike Switcher!
+    $<HTMLDivElement>('bike-btns').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-bike]') as HTMLButtonElement | null;
+      if (!btn) return;
+      const b = btn.dataset.bike;
+      if (b === 'trike_red') this.switchVehicle('david_solar_trike', 'solo_red');
+      else if (b === 'trike_silver') this.switchVehicle('david_solar_trike', 'ibn_battuta_silver');
+      else if (b === 'ebike_v1') this.switchVehicle('ebike_v1');
     });
 
-    $<HTMLDivElement>('livery-pills').addEventListener('click', (e) => {
-      const btn = (e.target as HTMLElement).closest('button[data-livery]') as HTMLButtonElement | null;
-      if (btn) {
-        this.livery = btn.dataset.livery as TrikeLivery;
-        this.syncUiControls();
-      }
+    // Simple View vs Engineer Lab Toggle
+    $<HTMLDivElement>('mode-pills').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-mode]') as HTMLButtonElement | null;
+      if (!btn) return;
+      this.engineerMode = btn.dataset.mode === 'engineer';
+      if (!this.engineerMode) this.showColliders = false;
+      this.syncUiControls();
+    });
+
+    // Swap Parts & Firmware Garage Drawer
+    const drawer = $<HTMLDivElement>('garage-drawer');
+    const btnGarage = $<HTMLButtonElement>('btn-garage');
+    const toggleGarage = (open?: boolean) => {
+      const next = open ?? drawer.classList.contains('hidden');
+      drawer.classList.toggle('hidden', !next);
+      btnGarage.classList.toggle('active', next);
+    };
+    btnGarage.addEventListener('click', () => toggleGarage());
+    $<HTMLButtonElement>('btn-close-garage').addEventListener('click', () => toggleGarage(false));
+
+    $<HTMLSelectElement>('sel-motor').addEventListener('change', (e) => {
+      this.motorId = (e.target as HTMLSelectElement).value;
+      this.applyGaragePresets();
+    });
+    $<HTMLSelectElement>('sel-battery').addEventListener('change', (e) => {
+      this.batteryId = (e.target as HTMLSelectElement).value;
+      this.applyGaragePresets();
+    });
+    $<HTMLSelectElement>('sel-solar').addEventListener('change', (e) => {
+      this.solarId = (e.target as HTMLSelectElement).value;
+      this.applyGaragePresets();
+      this.syncUiControls();
+    });
+    $<HTMLSelectElement>('sel-firmware').addEventListener('change', (e) => {
+      this.firmwareId = (e.target as HTMLSelectElement).value;
+      this.applyGaragePresets();
+    });
+
+    // Help Modal
+    const helpModal = $<HTMLDivElement>('help-modal');
+    $<HTMLButtonElement>('btn-help').addEventListener('click', () => helpModal.classList.toggle('hidden'));
+    $<HTMLButtonElement>('btn-close-help').addEventListener('click', () => helpModal.classList.add('hidden'));
+    helpModal.addEventListener('click', (e) => {
+      if (e.target === helpModal) helpModal.classList.add('hidden');
+    });
+
+    // Quick preset buttons (Grade, Sun, Steer)
+    $<HTMLDivElement>('quick-grade').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-val]') as HTMLButtonElement | null;
+      if (!btn) return;
+      this.gradePercent = Number(btn.dataset.val);
+      this.syncUiControls();
+    });
+    $<HTMLDivElement>('quick-sun').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-val]') as HTMLButtonElement | null;
+      if (!btn) return;
+      this.sunIrradianceWm2 = Number(btn.dataset.val);
+      this.syncUiControls();
+    });
+    $<HTMLDivElement>('quick-steer').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest('button[data-val]') as HTMLButtonElement | null;
+      if (!btn) return;
+      this.steerDeg = Number(btn.dataset.val);
+      this.syncUiControls();
     });
 
     $<HTMLButtonElement>('btn-power').addEventListener('click', () => {
@@ -187,12 +364,10 @@ class SimulatorApp {
       }
       this.syncUiControls();
     });
-
     $<HTMLButtonElement>('btn-pas-down').addEventListener('click', () => {
       this.assistLevel = Math.max(0, this.assistLevel - 1);
       this.syncUiControls();
     });
-
     $<HTMLButtonElement>('btn-pas-up').addEventListener('click', () => {
       this.assistLevel = Math.min(5, this.assistLevel + 1);
       this.syncUiControls();
@@ -209,39 +384,29 @@ class SimulatorApp {
 
     $<HTMLInputElement>('sl-cadence').addEventListener('input', (e) => {
       this.targetCadenceRpm = Number((e.target as HTMLInputElement).value);
-      $<HTMLElement>('lbl-cadence').textContent = `${Math.round(this.targetCadenceRpm)} RPM`;
+      this.syncUiControls();
     });
-
     $<HTMLInputElement>('sl-sun').addEventListener('input', (e) => {
       this.sunIrradianceWm2 = Number((e.target as HTMLInputElement).value);
-      $<HTMLElement>('lbl-sun').textContent = `${Math.round(this.sunIrradianceWm2)} W/m²`;
+      this.syncUiControls();
     });
-
     $<HTMLInputElement>('sl-grade').addEventListener('input', (e) => {
       this.gradePercent = Number((e.target as HTMLInputElement).value);
-      $<HTMLElement>('lbl-grade').textContent = `${this.gradePercent >= 0 ? '+' : ''}${this.gradePercent.toFixed(1)}%`;
+      this.syncUiControls();
     });
-
     $<HTMLInputElement>('sl-steer').addEventListener('input', (e) => {
       this.steerDeg = Number((e.target as HTMLInputElement).value);
-      $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
+      this.syncUiControls();
     });
 
     $<HTMLButtonElement>('btn-solar').addEventListener('click', () => {
       this.stationaryCharger = !this.stationaryCharger;
-      if (this.stationaryCharger) {
-        this.targetCadenceRpm = 0;
-        this.ride.gridShare = 0;
-      }
+      if (this.stationaryCharger) this.targetCadenceRpm = 0;
       this.syncUiControls();
     });
-
-    $<HTMLButtonElement>('btn-motor-temp-sensor').addEventListener('click', (e) => {
-      this.controller.cfg.ignoreMotorTemp = !this.controller.cfg.ignoreMotorTemp;
-      const enabled = !this.controller.cfg.ignoreMotorTemp;
-      const btn = e.currentTarget as HTMLButtonElement;
-      btn.classList.toggle('active', enabled);
-      btn.textContent = `Hub Temp Sensor: ${enabled ? 'ON' : 'OFF'}`;
+    $<HTMLButtonElement>('btn-colliders').addEventListener('click', (e) => {
+      this.showColliders = !this.showColliders;
+      (e.currentTarget as HTMLButtonElement).classList.toggle('active', this.showColliders);
     });
 
     $<HTMLButtonElement>('flt-comms').addEventListener('click', () => {
@@ -257,7 +422,7 @@ class SimulatorApp {
     });
     $<HTMLButtonElement>('flt-drain').addEventListener('click', () => {
       this.plant.soc = 0.0;
-      this.lastPackVoltage = 38.4;
+      this.lastPackVoltage = this.controller.cfg.vMin - 0.8;
     });
 
     const camPills = $<HTMLDivElement>('cam-pills');
@@ -267,11 +432,6 @@ class SimulatorApp {
       camPills.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       this.scene.snapCamera(btn.dataset.cam as CameraMode, this.lastChassisPos, this.vehicle);
-    });
-
-    $<HTMLButtonElement>('btn-colliders').addEventListener('click', (e) => {
-      this.showColliders = !this.showColliders;
-      (e.currentTarget as HTMLButtonElement).classList.toggle('active', this.showColliders);
     });
 
     $<HTMLButtonElement>('btn-pause').addEventListener('click', (e) => {
@@ -304,14 +464,8 @@ class SimulatorApp {
       this.scene.snapCamera(this.scene.cameraMode, [0, 0, 0.33], this.vehicle);
     });
 
-    $<HTMLInputElement>('sl-grid-share').addEventListener('input', (e) => {
-      const pct = Number((e.target as HTMLInputElement).value);
-      this.ride.gridShare = pct / 100;
-      $<HTMLElement>('lbl-grid-share').textContent = pct === 0 ? '0% Grid (100% Solar)' : `${pct}% Grid`;
-    });
-
     window.addEventListener('keydown', (e) => {
-      if (!this.active || e.target instanceof HTMLInputElement) return;
+      if (!this.active || e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
       this.keys.add(e.code);
       if (e.code === 'Space') {
         e.preventDefault();
@@ -342,27 +496,18 @@ class SimulatorApp {
 
     if (this.keys.has('KeyW') || this.keys.has('ArrowUp')) {
       this.targetCadenceRpm = Math.min(115, this.targetCadenceRpm + 45 * frameDtS);
-      $<HTMLInputElement>('sl-cadence').value = String(Math.round(this.targetCadenceRpm));
-      $<HTMLElement>('lbl-cadence').textContent = `${Math.round(this.targetCadenceRpm)} RPM`;
+      this.syncUiControls();
     }
     if (this.keys.has('KeyS') || this.keys.has('ArrowDown')) {
       this.targetCadenceRpm = Math.max(0, this.targetCadenceRpm - 55 * frameDtS);
-      $<HTMLInputElement>('sl-cadence').value = String(Math.round(this.targetCadenceRpm));
-      $<HTMLElement>('lbl-cadence').textContent = `${Math.round(this.targetCadenceRpm)} RPM`;
+      this.syncUiControls();
     }
     if (this.keys.has('KeyA') || this.keys.has('ArrowLeft')) {
       this.steerDeg = Math.min(25, this.steerDeg + 50 * frameDtS);
-      $<HTMLInputElement>('sl-steer').value = String(Math.round(this.steerDeg));
-      $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
+      this.syncUiControls();
     } else if (this.keys.has('KeyD') || this.keys.has('ArrowRight')) {
       this.steerDeg = Math.max(-25, this.steerDeg - 50 * frameDtS);
-      $<HTMLInputElement>('sl-steer').value = String(Math.round(this.steerDeg));
-      $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
-    } else if (Math.abs(this.steerDeg) > 0.2 && document.activeElement !== $<HTMLInputElement>('sl-steer')) {
-      this.steerDeg *= Math.pow(0.08, frameDtS);
-      if (Math.abs(this.steerDeg) < 0.2) this.steerDeg = 0;
-      $<HTMLInputElement>('sl-steer').value = String(Math.round(this.steerDeg));
-      $<HTMLElement>('lbl-steer').textContent = `${Math.round(this.steerDeg)}°`;
+      this.syncUiControls();
     }
 
     const spike = this.overcurrentSpikeTicks > 0;
@@ -385,13 +530,9 @@ class SimulatorApp {
 
     this.lastChassisPos = [snap.chassisX, snap.chassisY, snap.chassisZ];
 
-    // David's 260W solar canopy harvests live PV power while riding!
-    const roadSolarW =
-      this.vehicle === 'david_solar_trike' && !this.stationaryCharger
-        ? (this.sunIrradianceWm2 / 1000) * 260
-        : 0;
-    const stationarySolarW =
-      this.vehicle === 'david_solar_trike' ? (this.sunIrradianceWm2 / 1000) * 260 : 110;
+    const solarPreset = SOLAR_PRESETS.find((s) => s.id === this.solarId) ?? SOLAR_PRESETS[0];
+    const activeSolarW = (this.sunIrradianceWm2 / 1000) * solarPreset.peakWatts;
+    const roadSolarW = !this.stationaryCharger ? activeSolarW : 0;
 
     const pState = this.plant.step(
       this.lastCtrlOut.motorCurrent,
@@ -399,7 +540,7 @@ class SimulatorApp {
       snap.speedMs,
       this.stationaryCharger,
       this.lastCtrlOut.chargeEnable,
-      stationarySolarW,
+      Math.max(110, activeSolarW),
       spike,
       frameDtS,
       roadSolarW
@@ -447,86 +588,112 @@ class SimulatorApp {
       motorCurrent: this.lastCtrlOut.motorCurrent,
       tempFet: pState.tempFet,
       brake: this.brakeHeld,
-      solarActive: this.stationaryCharger,
+      solarActive: this.stationaryCharger || (this.vehicle === 'ebike_v1' && solarPreset.peakWatts > 0),
       solarPowerW: pState.solarPowerW,
       pasPulse: this.pasPulseTimer > 0,
       showColliders: this.showColliders,
       contacts: snap.contacts,
     });
 
-    this.oled.render({
-      speedKmh: snap.speedKmh,
-      assistLevel: this.assistLevel,
-      state: this.lastCtrlOut.state,
-      fault: this.lastCtrlOut.fault,
-      packVoltage: pState.packVoltage,
-      soc: pState.soc,
-      batteryCurrent: pState.batteryCurrent,
-      motorCurrent: this.lastCtrlOut.motorCurrent,
-      cadenceRpm: snap.crankRpm,
-      brake: this.brakeHeld,
-      solarW: pState.solarPowerW,
-    });
-
+    // Update Plain-English Energy Banner & Simple Readouts
     const statePill = $<HTMLSpanElement>('state-pill');
     statePill.className = `state-pill state-${this.lastCtrlOut.state.toLowerCase()}`;
     statePill.textContent =
-      this.lastCtrlOut.state === 'FAULT' ? `FAULT: ${this.lastCtrlOut.fault}` : this.lastCtrlOut.state;
+      this.lastCtrlOut.state === 'FAULT' ? `STOPPED: ${this.lastCtrlOut.fault}` : this.lastCtrlOut.state;
+
+    const motorDrawW = Math.max(0, pState.electricalPowerW);
+    const netW = Math.round(pState.solarPowerW - motorDrawW);
+    const banner = $<HTMLDivElement>('energy-banner');
+    if (this.lastCtrlOut.state === 'FAULT') {
+      banner.className = 'energy-banner banner-fault';
+      banner.textContent = `⚠️ Safety Cutoff (${this.lastCtrlOut.fault}) — Toggle ON/OFF to reset`;
+    } else if (this.stationaryCharger) {
+      banner.className = 'energy-banner banner-solar';
+      banner.textContent = `⚡ Parked & Solar Charging (+${Math.round(pState.solarPowerW)} W · Motor Locked)`;
+    } else if (netW >= 5) {
+      banner.className = 'energy-banner banner-solar';
+      banner.textContent = `☀️ Solar Surplus (+${netW} W) — Charging while riding!`;
+    } else if (pState.solarPowerW > 10) {
+      banner.className = 'energy-banner banner-mix';
+      banner.textContent = `⛅ Solar + Battery (${netW} W net · Solar covering ${Math.min(100, Math.round((pState.solarPowerW / Math.max(1, motorDrawW)) * 100))}%)`;
+    } else {
+      banner.className = 'energy-banner banner-bat';
+      banner.textContent = `🔋 Running on Battery (${Math.round(motorDrawW)} W draw)`;
+    }
 
     $<HTMLSpanElement>('kpi-speed').textContent = snap.speedKmh.toFixed(1);
-    $<HTMLDivElement>('kpi-taper').textContent =
-      snap.speedKmh >= 25
-        ? 'EPAC 25 km/h cap (0%)'
-        : snap.speedKmh > 22
-        ? `Tapering (${Math.round(pState.speedDerateFactor * 100)}%)`
-        : 'EPAC taper 22→25 km/h';
+    $<HTMLDivElement>('kpi-mph').textContent = `${(snap.speedKmh * 0.621371).toFixed(1)} mph`;
 
-    $<HTMLSpanElement>('kpi-power').textContent = String(Math.round(pState.electricalPowerW));
-    $<HTMLDivElement>('kpi-bat-a').textContent = `${pState.batteryCurrent.toFixed(2)} A / 4.58 A max`;
-    $<HTMLSpanElement>('kpi-motor-a').textContent = this.lastCtrlOut.motorCurrent.toFixed(2);
-    $<HTMLDivElement>('kpi-torque').textContent = `${pState.motorTorqueNm.toFixed(1)} N·m axle`;
-    $<HTMLSpanElement>('kpi-volts').textContent = pState.packVoltage.toFixed(1);
-    $<HTMLDivElement>('kpi-soc').textContent = `SOC ${Math.round(pState.soc * 100)}% (13S)`;
-    $<HTMLSpanElement>('kpi-fet').textContent = pState.tempFet.toFixed(1);
-    $<HTMLDivElement>('kpi-fet-sub').textContent =
-      pState.tempFet >= 70
-        ? `Thermal derate ${Math.round(pState.thermalDerateFactor * 100)}%`
-        : 'Derate 70° / Cut 85°';
+    const socPct = Math.round(pState.soc * 100);
+    $<HTMLSpanElement>('kpi-soc-big').textContent = String(socPct);
+    const batPreset = BATTERY_PRESETS.find((b) => b.id === this.batteryId) ?? BATTERY_PRESETS[1];
+    const remWh = batPreset.wh * pState.soc;
+    const estRangeKm = netW >= 5 ? '∞ in sun!' : `Est. ~${Math.round(remWh / 7.5)} km`;
+    $<HTMLDivElement>('kpi-range').textContent = estRangeKm;
+    const batBar = $<HTMLDivElement>('bat-bar-fill');
+    batBar.style.width = `${socPct}%`;
+    batBar.style.background = socPct > 40 ? '#22d3ee' : socPct > 20 ? '#fbbf24' : '#f87171';
 
     $<HTMLSpanElement>('kpi-solar').textContent = `+${Math.round(pState.solarPowerW)}`;
-    const netW = Math.round(pState.solarPowerW - Math.max(0, pState.electricalPowerW));
-    $<HTMLDivElement>('kpi-net-balance').textContent =
-      netW >= 0 ? `Net +${netW} W (charging!)` : `Net ${netW} W (from pack)`;
+    $<HTMLDivElement>('kpi-net-balance').textContent = netW >= 0 ? `+${netW} W surplus` : `${netW} W net`;
+    $<HTMLSpanElement>('kpi-power').textContent = String(Math.round(motorDrawW));
+    $<HTMLDivElement>('kpi-taper').textContent =
+      snap.speedKmh >= this.controller.cfg.speedLimitKmh
+        ? `At ${this.controller.cfg.speedLimitKmh} km/h cap`
+        : `Cap ${this.controller.cfg.speedLimitKmh} km/h`;
 
-    $<HTMLSpanElement>('lbl-track-pos').textContent =
-      `x = ${snap.chassisX.toFixed(1)} m · z = ${(snap.chassisZ - 0.33).toFixed(2)} m`;
-
+    $<HTMLSpanElement>('lbl-track-pos').textContent = `${snap.chassisX.toFixed(0)} m`;
     $<HTMLDivElement>('val-km').textContent = `${this.ride.km.toFixed(2)} km`;
     $<HTMLDivElement>('val-wh').textContent = `${this.ride.wh.toFixed(1)} Wh`;
     const co2G = this.ride.co2SavedG();
     $<HTMLDivElement>('val-co2').textContent =
       Math.abs(co2G) >= 1000 ? `${(co2G / 1000).toFixed(2)} kg` : `${co2G.toFixed(1)} g`;
 
-    if (snap.simTimeS - this.lastChartUpdateS >= 0.08) {
-      this.lastChartUpdateS = snap.simTimeS;
-      this.chart.push(snap.speedKmh, pState.electricalPowerW);
-      this.chart.render();
-    }
-
-    if (snap.simTimeS - this.lastUartUpdateS >= 0.5) {
-      this.lastUartUpdateS = snap.simTimeS;
-      $<HTMLElement>('uart-line').textContent = formatEbkLine({
-        ms: snap.simTimeS * 1000,
+    // Engineer-only telemetry updates (cheap when active)
+    if (this.engineerMode) {
+      this.oled.render({
+        speedKmh: snap.speedKmh,
+        assistLevel: this.assistLevel,
         state: this.lastCtrlOut.state,
         fault: this.lastCtrlOut.fault,
-        speedKmh: snap.speedKmh,
-        packV: pState.packVoltage,
-        batteryA: pState.batteryCurrent,
-        level: this.assistLevel,
-        motorA: this.lastCtrlOut.motorCurrent,
-        solarV: pState.solarVoltage,
+        packVoltage: pState.packVoltage,
+        soc: pState.soc,
+        batteryCurrent: pState.batteryCurrent,
+        motorCurrent: this.lastCtrlOut.motorCurrent,
+        cadenceRpm: snap.crankRpm,
+        brake: this.brakeHeld,
         solarW: pState.solarPowerW,
       });
+
+      $<HTMLSpanElement>('kpi-motor-a').textContent = this.lastCtrlOut.motorCurrent.toFixed(2);
+      $<HTMLDivElement>('kpi-torque').textContent = `${pState.motorTorqueNm.toFixed(1)} N·m axle`;
+      $<HTMLSpanElement>('kpi-volts').textContent = pState.packVoltage.toFixed(1);
+      $<HTMLDivElement>('kpi-bat-a').textContent = `${pState.batteryCurrent.toFixed(2)} A draw`;
+      $<HTMLSpanElement>('kpi-fet').textContent = pState.tempFet.toFixed(1);
+      $<HTMLDivElement>('kpi-fet-sub').textContent =
+        pState.tempFet >= 70 ? `Derating ${Math.round(pState.thermalDerateFactor * 100)}%` : 'OK (< 70 °C)';
+      $<HTMLSpanElement>('kpi-grid-pct').textContent = String(Math.round(this.ride.gridShare * 100));
+
+      if (snap.simTimeS - this.lastChartUpdateS >= 0.08) {
+        this.lastChartUpdateS = snap.simTimeS;
+        this.chart.push(snap.speedKmh, motorDrawW);
+        this.chart.render();
+      }
+      if (snap.simTimeS - this.lastUartUpdateS >= 0.5) {
+        this.lastUartUpdateS = snap.simTimeS;
+        $<HTMLElement>('uart-line').textContent = formatEbkLine({
+          ms: snap.simTimeS * 1000,
+          state: this.lastCtrlOut.state,
+          fault: this.lastCtrlOut.fault,
+          speedKmh: snap.speedKmh,
+          packV: pState.packVoltage,
+          batteryA: pState.batteryCurrent,
+          level: this.assistLevel,
+          motorA: this.lastCtrlOut.motorCurrent,
+          solarV: pState.solarVoltage,
+          solarW: pState.solarPowerW,
+        });
+      }
     }
   }
 }
@@ -539,10 +706,12 @@ const cadStudio = new CadStudioController();
 const pageContent = $<HTMLElement>('page-content');
 let pendingCadPart: CadPartId | undefined;
 let pendingSimVehicle: VehicleId | undefined;
+let pendingSimLivery: TrikeLivery | undefined;
 
 const navCallbacks: PortalNavCallbacks = {
-  openSim: (vehicle) => {
+  openSim: (vehicle, livery) => {
     pendingSimVehicle = vehicle;
+    pendingSimLivery = livery;
     window.location.hash = '#sim';
   },
   openCad: (partId) => {
@@ -556,10 +725,10 @@ const navCallbacks: PortalNavCallbacks = {
 
 function renderRoute() {
   const raw = window.location.hash.replace(/^#/, '') || 'home';
-  const validRoutes = ['home', 'sim', 'components', 'cad', 'ip-legal', 'build'];
+  const validRoutes = ['home', 'sim', 'components', 'cad', 'firmware', 'qc', 'ip-legal', 'build'];
   const route = validRoutes.includes(raw) ? raw : 'home';
 
-  document.querySelectorAll<HTMLAnchorElement>('#site-links a').forEach((a) => {
+  document.querySelectorAll<HTMLAnchorElement>('#site-nav a[data-route]').forEach((a) => {
     a.classList.toggle('active', a.dataset.route === route);
   });
 
@@ -569,8 +738,10 @@ function renderRoute() {
     document.body.classList.add('mode-sim');
     pageContent.classList.add('hidden');
     const v = pendingSimVehicle;
+    const l = pendingSimLivery;
     pendingSimVehicle = undefined;
-    void simApp.activate(v);
+    pendingSimLivery = undefined;
+    void simApp.activate(v, l);
     return;
   }
 
@@ -579,19 +750,16 @@ function renderRoute() {
   pageContent.classList.remove('hidden');
   window.scrollTo(0, 0);
 
-  if (route === 'home') {
-    renderHomePage(pageContent, navCallbacks);
-  } else if (route === 'components') {
-    renderComponentsPage(pageContent, navCallbacks);
-  } else if (route === 'cad') {
+  if (route === 'home') renderHomePage(pageContent, navCallbacks);
+  else if (route === 'components') renderComponentsPage(pageContent, navCallbacks);
+  else if (route === 'cad') {
     const p = pendingCadPart;
     pendingCadPart = undefined;
     cadStudio.mount(pageContent, p);
-  } else if (route === 'ip-legal') {
-    renderIpLegalPage(pageContent);
-  } else if (route === 'build') {
-    renderBuildGuidePage(pageContent, navCallbacks);
-  }
+  } else if (route === 'firmware') renderFirmwarePage(pageContent, navCallbacks);
+  else if (route === 'qc') renderQcPage(pageContent, navCallbacks);
+  else if (route === 'ip-legal') renderIpLegalPage(pageContent);
+  else if (route === 'build') renderBuildGuidePage(pageContent, navCallbacks);
 }
 
 window.addEventListener('hashchange', renderRoute);

@@ -16,7 +16,7 @@ import {
 import type { VehicleId } from '../sim/mujocoEngine';
 
 export interface PortalNavCallbacks {
-  openSim: (vehicle: VehicleId) => void;
+  openSim: (vehicle: VehicleId, livery?: 'solo_red' | 'ibn_battuta_silver') => void;
   openCad: (partId?: CadPartId) => void;
   navigate: (route: string) => void;
 }
@@ -34,15 +34,14 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
           solar-assisted micro-mobility.
         </p>
         <div class="hero-actions">
-          <button class="btn-primary-coral" id="cta-david-trike">Launch David’s Solar Trike Sim</button>
-          <button class="btn-secondary-dark" id="cta-ebike-v1">Launch 26" Conversion Kit Sim</button>
-          <button class="btn-secondary-outline" id="cta-browse-cad">Explore CAD Drawings &amp; STLs</button>
+          <button class="btn-primary-coral" id="cta-david-trike">☀️ Try David’s Solar Trike in 3D</button>
+          <button class="btn-secondary-dark" id="cta-ebike-v1">🚲 Try 26" Commuter E-Bike</button>
+          <button class="btn-secondary-outline" id="cta-run-qc">✅ Run Quality Control (QC)</button>
         </div>
-        <div class="hero-metrics">
-          <div><strong>250 W / 48 V</strong><span>EU EPAC Reference Class</span></div>
-          <div><strong>22 Modules</strong><span>Open BOM &amp; Solar Add-On</span></div>
-          <div><strong>5 CAD Parts</strong><span>Parametric .SCAD + .STL</span></div>
-          <div><strong>MIT + GPL Split</strong><span>Clean Open Hardware IP</span></div>
+        <div class="quick-start-strip">
+          <div class="qs-step" data-nav="sim"><strong>Step 1 · Try &amp; Swap</strong><span>Switch between 3 bikes and swap motors, batteries &amp; solar roofs live in 3D.</span></div>
+          <div class="qs-step" data-nav="components"><strong>Step 2 · Get Parts &amp; CAD</strong><span>View the 22 modular parts and download ready-to-print 3D STLs &amp; blueprints.</span></div>
+          <div class="qs-step" data-nav="firmware"><strong>Step 3 · Flash &amp; Pass QC</strong><span>Generate custom firmware with dropdowns and run our 10 automated safety QC tests.</span></div>
         </div>
       </section>
 
@@ -100,17 +99,17 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
           <p>Customize OpenSCAD parameters in your browser, inspect 3D geometry &amp; 2D ISO millimeter blueprints, and export <code>.scad</code>, <code>.stl</code>, and <code>.svg</code> drawings.</p>
           <span class="pillar-link">Open CAD Studio →</span>
         </article>
-        <article class="pillar-card" data-nav="ip-legal">
+        <article class="pillar-card" data-nav="firmware">
           <div class="pillar-num">03</div>
-          <h3>Patents, Prior Art &amp; Safety</h3>
-          <p>Clear MIT / CERN-OHL vs GPL v3 license boundaries, defensive prior-art publication roadmap, patent Freedom-to-Operate landscape, and EN 15194 / UN 38.3 tracking.</p>
-          <span class="pillar-link">Review IP &amp; Safety →</span>
+          <h3>Firmware &amp; Open-Source Apps</h3>
+          <p>Zero-code <code>config.h</code> builder for ESP32 &amp; Pico 2, browser flashing via ESP Web Tools, plus curated GitHub &amp; Hugging Face CAD/sim apps we build upon.</p>
+          <span class="pillar-link">Configure Firmware &amp; Apps →</span>
         </article>
-        <article class="pillar-card" data-nav="build">
+        <article class="pillar-card" data-nav="qc">
           <div class="pillar-num">04</div>
-          <h3>Wiring &amp; Workshop Build Guide</h3>
-          <p>Step-by-step wiring architecture (ESP32 and Pico 2 + Pi Zero 2 W), VESC Tool configuration notes, and interactive wheel-off-the-ground safety checklists.</p>
-          <span class="pillar-link">Start Build Guide →</span>
+          <h3>Quality Control (QC) &amp; IP</h3>
+          <p>Run 10 live automated safety &amp; firmware QC tests, complete the physical Pre-Ride QC Gate, and review MIT/GPL licenses &amp; defensive patent prior-art.</p>
+          <span class="pillar-link">Open QC Center →</span>
         </article>
       </section>
 
@@ -120,12 +119,12 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
     </div>
   `;
 
-  root.querySelector('#cta-david-trike')?.addEventListener('click', () => nav.openSim('david_solar_trike'));
-  root.querySelector('#card-sim-trike')?.addEventListener('click', () => nav.openSim('david_solar_trike'));
+  root.querySelector('#cta-david-trike')?.addEventListener('click', () => nav.openSim('david_solar_trike', 'solo_red'));
+  root.querySelector('#card-sim-trike')?.addEventListener('click', () => nav.openSim('david_solar_trike', 'solo_red'));
   root.querySelector('#cta-ebike-v1')?.addEventListener('click', () => nav.openSim('ebike_v1'));
   root.querySelector('#card-sim-bike')?.addEventListener('click', () => nav.openSim('ebike_v1'));
-  root.querySelector('#cta-browse-cad')?.addEventListener('click', () => nav.openCad());
-  root.querySelectorAll<HTMLElement>('.pillar-card').forEach((card) => {
+  root.querySelector('#cta-run-qc')?.addEventListener('click', () => nav.navigate('qc'));
+  root.querySelectorAll<HTMLElement>('.pillar-card, .qs-step').forEach((card) => {
     card.addEventListener('click', () => nav.navigate(card.dataset.nav!));
   });
 }

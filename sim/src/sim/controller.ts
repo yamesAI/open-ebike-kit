@@ -204,7 +204,8 @@ export interface PlantState {
 }
 
 export class EbikeElectricalPlant {
-  // 13S Li-ion pack (48V nominal, 10.4 Ah -> ~500 Wh)
+  // Configurable Li-ion pack (default: 13S 48V nominal, 10.4 Ah -> ~500 Wh)
+  public seriesCells = 13;
   public capacityAh = 10.4;
   public soc = 0.86;
   public packInternalR = 0.22; // ohms
@@ -212,20 +213,19 @@ export class EbikeElectricalPlant {
   public tempFet = 28.0;
   public tempMotor = 26.0;
 
-  // Geared 48V 250W rear hub motor (26" wheel, ~5:1 internal planetary gear)
+  // Geared rear hub motor (default: 48V 250W, 26" wheel, ~5:1 internal planetary gear)
   public wheelTorquePerAmp = 4.2; // N*m per phase amp at wheel axle
   public phaseResistance = 0.45; // ohms
   public motorEfficiency = 0.82;
 
   public getOpenCircuitVoltage(soc: number): number {
     const s = Math.max(0, Math.min(1, soc));
-    // Realistic 13S Li-ion OCV curve: 39.0V (0%) -> 48.1V (50%) -> 54.6V (100%)
     const cellV =
       3.0 +
       0.85 * Math.pow(s, 0.45) +
       0.22 * s +
       0.13 * Math.pow(s, 4);
-    return 13 * cellV;
+    return this.seriesCells * cellV;
   }
 
   public step(
@@ -256,15 +256,16 @@ export class EbikeElectricalPlant {
 
     let solarVoltage = 0;
     let solarPowerW = 0;
-    let netPackCurrentA = electricalPowerW / Math.max(35, ocv);
+    const vFull = this.seriesCells * 4.2;
+    const vMinSafe = this.seriesCells * 2.8;
+    let netPackCurrentA = electricalPowerW / Math.max(vMinSafe, ocv);
 
     if (chargerPresent) {
-      solarVoltage = 54.6;
+      solarVoltage = vFull;
       if (chargeEnable && this.soc < 0.998) {
-        // Taper charge current near 54.6 V CV threshold
-        const cvTaper = Math.min(1, Math.max(0.1, (54.6 - ocv) / 2.2));
+        const cvTaper = Math.min(1, Math.max(0.1, (vFull - ocv) / 2.2));
         solarPowerW = solarPanelW * cvTaper;
-        const chargeCurrentA = solarPowerW / Math.max(39, ocv);
+        const chargeCurrentA = solarPowerW / Math.max(vMinSafe, ocv);
         netPackCurrentA = -chargeCurrentA;
         electricalPowerW = -solarPowerW;
       } else {
@@ -273,12 +274,11 @@ export class EbikeElectricalPlant {
         electricalPowerW = 0;
       }
     } else if (roadSolarHarvestW > 0.5) {
-      // David's solar recumbent expedition mode: live overhead PV canopy feeds BMS/MPPT while riding!
-      solarVoltage = 54.6;
-      const cvTaper = this.soc < 0.995 ? Math.min(1, Math.max(0.15, (54.6 - ocv) / 2.0)) : 0;
+      solarVoltage = vFull;
+      const cvTaper = this.soc < 0.995 ? Math.min(1, Math.max(0.15, (vFull - ocv) / 2.0)) : 0;
       solarPowerW = roadSolarHarvestW * cvTaper;
       const netPowerW = electricalPowerW - solarPowerW;
-      netPackCurrentA = netPowerW / Math.max(38, ocv);
+      netPackCurrentA = netPowerW / Math.max(vMinSafe, ocv);
     }
 
     if (overcurrentSpike) {

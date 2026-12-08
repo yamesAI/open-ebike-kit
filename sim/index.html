@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Open E-Bike Kit × Bank on the Climate · Solar Trike MuJoCo Sim, CAD &amp; BOM</title>
+    <title>Open E-Bike Kit × Bank on the Climate · Try Bikes, Swap Parts, CAD &amp; QC</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -12,7 +12,7 @@
     />
   </head>
   <body>
-    <!-- Persistent Top Navigation Bar -->
+    <!-- Simple, Clear Top Navigation Bar -->
     <nav class="site-nav" id="site-nav">
       <div class="site-nav-inner">
         <a href="#home" class="site-brand" data-route="home">
@@ -22,146 +22,209 @@
         </a>
 
         <div class="site-links" id="site-links">
-          <a href="#home" data-route="home" class="active">Kit &amp; Mission</a>
-          <a href="#sim" data-route="sim">MuJoCo Simulator</a>
-          <a href="#components" data-route="components">Components &amp; BOM</a>
-          <a href="#cad" data-route="cad">CAD &amp; Blueprints</a>
-          <a href="#ip-legal" data-route="ip-legal">Patents &amp; IP</a>
-          <a href="#build" data-route="build">Build Guide</a>
+          <a href="#home" data-route="home" class="active">Start Here</a>
+          <a href="#sim" data-route="sim">Try Bikes (3D Sim)</a>
+          <a href="#components" data-route="components">Parts &amp; BOM</a>
+          <a href="#cad" data-route="cad">CAD &amp; Prints</a>
+          <a href="#firmware" data-route="firmware">Firmware &amp; Apps</a>
+          <a href="#qc" data-route="qc">Quality Control</a>
         </div>
 
         <div class="site-nav-cta">
-          <a href="https://www.bankontheclimate.com" target="_blank" rel="noopener" class="nav-ext-link">bankontheclimate.com ↗</a>
+          <a href="#ip-legal" class="nav-sub-link" data-route="ip-legal">Patents &amp; IP</a>
+          <a href="#build" class="nav-sub-link" data-route="build">Build Guide</a>
         </div>
       </div>
     </nav>
 
-    <!-- Editorial / CAD Page Container (Light Hybrid Theme) -->
+    <!-- Editorial / CAD / Firmware / QC Page Container -->
     <main id="page-content" class="page-content"></main>
 
-    <!-- Full-Screen MuJoCo WASM Physics Simulator Shell (Dark Studio Theme) -->
+    <!-- Full-Screen 3D MuJoCo Simulator Shell -->
     <div id="sim-shell" class="sim-shell hidden">
       <div id="viewport"></div>
 
       <div id="loading-overlay">
         <div class="loader-card">
           <div class="loader-spinner"></div>
-          <h2>Booting MuJoCo WASM Engine</h2>
-          <p id="loading-status">Initializing rigid-body physics &amp; open-ebike-kit v1 firmware…</p>
+          <h2>Loading 3D Physics Engine…</h2>
+          <p id="loading-status">Booting MuJoCo WebAssembly &amp; open-ebike-kit controller…</p>
         </div>
       </div>
 
-      <!-- Simulator Sub-Header -->
-      <header class="hud-top">
-        <div class="vehicle-switcher">
-          <div class="veh-pills" id="veh-pills">
-            <button data-veh="david_solar_trike" class="active">David’s Solar Trike</button>
-            <button data-veh="ebike_v1">26" Kit v1 Bike</button>
+      <!-- Optional Quick-Start Help Popover -->
+      <div id="help-modal" class="help-modal hidden">
+        <div class="help-card">
+          <div class="help-head">
+            <h3>How to Use the 3D Bike Simulator</h3>
+            <button id="btn-close-help" class="btn-chip">Close ✕</button>
           </div>
-          <div class="livery-pills" id="livery-pills">
-            <button data-livery="solo_red" class="active" title="David's Red & Yellow Solo World-Tour Trike">Red Solo</button>
-            <button data-livery="ibn_battuta_silver" title="David's 2024 Silver Tandem Solar Trike">Silver Ibn Battuta</button>
+          <ol class="help-steps">
+            <li><strong>Switch Bikes Anytime:</strong> Click any of the 3 bike buttons at the top left — <em>David’s Solar Trike (Red)</em>, <em>David’s Silver “Ibn Battuta”</em>, or the <em>26" Commuter E-Bike</em>.</li>
+            <li><strong>Swap Parts &amp; Firmware Live:</strong> Click <strong>Swap Parts &amp; Firmware</strong> to change the motor (250 W–750 W), battery (36 V–52 V), solar roof, or speed limit and feel the physics change instantly!</li>
+            <li><strong>Ride &amp; Test Hills:</strong> Adjust <strong>Motor Assist (0–5)</strong>, click <strong>Flat / Steep Hill</strong>, or change <strong>Sunlight</strong>. Keyboard: <kbd>W</kbd>/<kbd>S</kbd> pedal, <kbd>A</kbd>/<kbd>D</kbd> steer, <kbd>Space</kbd> brake. Drag mouse to orbit camera.</li>
+            <li><strong>Engineer Lab Mode:</strong> Switch to <strong>Engineer Lab</strong> in the top bar for safety fault tests, the 1.3" OLED screen, MuJoCo collision wireframes, and raw UART telemetry.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- Clear, Unmistakable Top Bike Picker & Mode Bar -->
+      <header class="hud-top">
+        <div class="bike-picker-group">
+          <span class="picker-label">SWITCH BIKE:</span>
+          <div class="bike-btns" id="bike-btns">
+            <button data-bike="trike_red" class="active">☀️ David’s Solar Trike (Red)</button>
+            <button data-bike="trike_silver">☀️ Silver “Ibn Battuta”</button>
+            <button data-bike="ebike_v1">🚲 26" Commuter E-Bike</button>
           </div>
         </div>
 
         <div class="top-actions">
-          <div class="cam-pills" id="cam-pills">
-            <button data-cam="hero" class="active" title="3/4 Orbit Follow">Hero 3/4</button>
-            <button data-cam="chase" title="Rear Chase View">Chase</button>
-            <button data-cam="drivetrain" title="Close-up of 48V Hub Motor & 8-Magnet PAS">Hub &amp; PAS</button>
-            <button data-cam="cockpit" title="Rider Cockpit View">Cockpit</button>
+          <button id="btn-garage" class="btn-chip btn-garage-accent">⚙ Swap Parts &amp; Firmware</button>
+          <div class="mode-pills" id="mode-pills">
+            <button data-mode="simple" class="active">Simple View</button>
+            <button data-mode="engineer">Engineer Lab</button>
           </div>
-          <button id="btn-colliders" class="btn-chip" title="Toggle MuJoCo Collision Geoms & Contact Force Arrows">
-            MuJoCo Colliders
-          </button>
-          <button id="btn-pause" class="btn-chip">Pause</button>
-          <button id="btn-reset" class="btn-chip">Reset Track</button>
+          <button id="btn-help" class="btn-chip" title="Quick guide on how to use the simulator">? How It Works</button>
+          <button id="btn-reset" class="btn-chip">Reset</button>
         </div>
       </header>
 
-      <!-- Left Control Deck -->
+      <!-- Live "Swap Parts & Firmware" Garage Drawer (Collapsible) -->
+      <div id="garage-drawer" class="garage-drawer hidden">
+        <div class="garage-head">
+          <div>
+            <strong>Live Garage: Swap Parts &amp; Firmware</strong>
+            <span>Changes take effect immediately in MuJoCo physics</span>
+          </div>
+          <button id="btn-close-garage" class="btn-chip">Done ✕</button>
+        </div>
+        <div class="garage-grid">
+          <label class="garage-field">
+            <span>Hub Motor</span>
+            <select id="sel-motor"></select>
+          </label>
+          <label class="garage-field">
+            <span>Battery Pack</span>
+            <select id="sel-battery"></select>
+          </label>
+          <label class="garage-field">
+            <span>Solar Panel</span>
+            <select id="sel-solar"></select>
+          </label>
+          <label class="garage-field">
+            <span>Firmware Speed/Power Profile</span>
+            <select id="sel-firmware"></select>
+          </label>
+        </div>
+        <div class="garage-summary" id="garage-summary"></div>
+      </div>
+
+      <!-- Left Ride Control Deck -->
       <aside class="panel panel-left">
         <section class="panel-section">
           <div class="section-head">
-            <span>Handlebar Remote &amp; Ride</span>
+            <span>Ride Controls</span>
             <span id="state-pill" class="state-pill state-idle">IDLE</span>
           </div>
 
           <div class="assist-bar">
-            <button id="btn-power" class="btn-power on" title="Power On/Off (clears latched faults)">PWR</button>
-            <button id="btn-pas-down" class="btn-step" title="Decrease PAS Level [Q]">−</button>
+            <button id="btn-power" class="btn-power on" title="Turn E-Bike System On/Off">ON</button>
+            <button id="btn-pas-down" class="btn-step" title="Less Motor Assist [Q]">−</button>
             <div class="assist-readout">
-              <span class="label">PAS LEVEL</span>
+              <span class="label">ASSIST</span>
               <span id="val-assist" class="value">3</span>
             </div>
-            <button id="btn-pas-up" class="btn-step" title="Increase PAS Level [E]">+</button>
-            <button id="btn-brake" class="btn-brake" title="Hold NC Brake Cutoff [Space]">BRAKE</button>
+            <button id="btn-pas-up" class="btn-step" title="More Motor Assist [E]">+</button>
+            <button id="btn-brake" class="btn-brake" title="Hold Spacebar or Click to Brake">BRAKE</button>
           </div>
 
           <div class="control-row">
             <div class="control-label">
-              <span>Pedal Cadence (8-Magnet PAS)</span>
+              <span>Pedaling Speed</span>
               <strong id="lbl-cadence">68 RPM</strong>
             </div>
             <input id="sl-cadence" type="range" min="0" max="115" step="1" value="68" />
           </div>
 
+          <div class="control-row">
+            <div class="control-label">
+              <span>Hill Steepness</span>
+              <strong id="lbl-grade">Flat (0%)</strong>
+            </div>
+            <div class="quick-btns" id="quick-grade">
+              <button data-val="0" class="active">Flat</button>
+              <button data-val="4">4% Hill</button>
+              <button data-val="8">8% Steep</button>
+              <button data-val="12">12% Climb</button>
+            </div>
+            <input id="sl-grade" type="range" min="-6" max="14" step="0.5" value="0" />
+          </div>
+
           <div class="control-row" id="row-sun">
             <div class="control-label">
-              <span>Solar Irradiance (260W Canopy)</span>
-              <strong id="lbl-sun">850 W/m²</strong>
+              <span>Sunlight on Solar Panel</span>
+              <strong id="lbl-sun">85% Sunny</strong>
+            </div>
+            <div class="quick-btns" id="quick-sun">
+              <button data-val="0">Night</button>
+              <button data-val="400">Cloudy</button>
+              <button data-val="850" class="active">Sunny</button>
+              <button data-val="1000">Peak Sun</button>
             </div>
             <input id="sl-sun" type="range" min="0" max="1000" step="25" value="850" />
           </div>
 
           <div class="control-row">
             <div class="control-label">
-              <span>Continuous Road Grade (Gravity Tilt)</span>
-              <strong id="lbl-grade">+0.0%</strong>
+              <span>Steering [A / D]</span>
+              <strong id="lbl-steer">Straight (0°)</strong>
             </div>
-            <input id="sl-grade" type="range" min="-6" max="14" step="0.5" value="0" />
-          </div>
-
-          <div class="control-row">
-            <div class="control-label">
-              <span>Steering Angle [A / D]</span>
-              <strong id="lbl-steer">0°</strong>
+            <div class="quick-btns" id="quick-steer">
+              <button data-val="14">← Left</button>
+              <button data-val="0" class="active">Straight</button>
+              <button data-val="-14">Right →</button>
             </div>
             <input id="sl-steer" type="range" min="-25" max="25" step="1" value="0" />
           </div>
 
-          <div class="kbd-hints">
-            <span><kbd>W</kbd>/<kbd>S</kbd> Cadence</span>
-            <span><kbd>A</kbd>/<kbd>D</kbd> Steer</span>
-            <span><kbd>Space</kbd> Brake Cut</span>
-            <span><kbd>Q</kbd>/<kbd>E</kbd> PAS 0–5</span>
+          <!-- Camera Angle & Pause Strip -->
+          <div class="cam-strip">
+            <div class="cam-pills" id="cam-pills">
+              <button data-cam="hero" class="active">Side 3/4</button>
+              <button data-cam="chase">Behind</button>
+              <button data-cam="drivetrain">Motor</button>
+              <button data-cam="cockpit">Rider</button>
+            </div>
+            <button id="btn-pause" class="btn-chip">Pause</button>
           </div>
         </section>
 
-        <section class="panel-section">
+        <!-- Engineer-Only Sections (Hidden in Simple View!) -->
+        <section class="panel-section engineer-only hidden">
           <div class="section-head">
-            <span>MPPT Solar &amp; Firmware Safety Lab</span>
+            <span>Safety Fault Lab</span>
             <span class="sub-tag">controller.cpp</span>
           </div>
 
           <div class="toggle-grid">
             <button id="btn-solar" class="btn-toggle" title="Stationary MPPT Charger Interlock (ST_CHARGE, locks motor to 0A)">
-              Stationary Charge
+              Parked Charge Lock
             </button>
-            <button id="btn-motor-temp-sensor" class="btn-toggle" title="Toggle IGNORE_MOTOR_TEMP flag in config.h">
-              Hub Temp Sensor: OFF
+            <button id="btn-colliders" class="btn-toggle" title="Show MuJoCo Collision Ellipsoids & Force Arrows">
+              MuJoCo Colliders
             </button>
           </div>
 
           <div class="fault-grid">
-            <button id="flt-comms" class="btn-fault" title="Drop VESC UART >1000ms -> NO VESC">Drop VESC UART</button>
-            <button id="flt-overa" class="btn-fault" title="Inject >8.0A battery spike -> OVER A">Over-Current &gt;8A</button>
-            <button id="flt-heat" class="btn-fault" title="Heat MOSFET toward 70°C derate / 85°C HOT cutoff">Heat MOSFET +15°C</button>
-            <button id="flt-drain" class="btn-fault" title="Drop pack below 39V -> UNDER V (cleared by Charger)">Drain Pack &lt;39V</button>
+            <button id="flt-comms" class="btn-fault">Drop VESC UART</button>
+            <button id="flt-overa" class="btn-fault">Over-Current &gt;8A</button>
+            <button id="flt-heat" class="btn-fault">Heat MOSFET +15°C</button>
+            <button id="flt-drain" class="btn-fault">Drain Pack &lt;39V</button>
           </div>
         </section>
 
-        <section class="panel-section oled-section">
+        <section class="panel-section oled-section engineer-only hidden">
           <div class="section-head">
             <span>1.3" SH1106 OLED Display</span>
             <span class="sub-tag">I2C · 128×64</span>
@@ -172,34 +235,85 @@
         </section>
       </aside>
 
-      <!-- Right Telemetry Panel -->
+      <!-- Right Live Dashboard -->
       <aside class="panel panel-right">
         <section class="panel-section">
           <div class="section-head">
-            <span>Live Telemetry &amp; Physics</span>
-            <span id="lbl-track-pos" class="sub-tag">x = 0.0 m</span>
+            <span id="lbl-active-bike">David’s Solar Trike</span>
+            <span id="lbl-track-pos" class="sub-tag">0 m</span>
           </div>
 
+          <!-- Plain-English Energy Status Banner -->
+          <div class="energy-banner banner-solar" id="energy-banner">
+            ☀️ Solar Charging (+120 W surplus!)
+          </div>
+
+          <!-- Simple Big Readouts -->
           <div class="kpi-grid">
             <div class="kpi">
               <div class="kpi-label">Speed</div>
               <div class="kpi-val"><span id="kpi-speed">0.0</span> <small>km/h</small></div>
-              <div class="kpi-sub" id="kpi-taper">EPAC taper 22→25</div>
+              <div class="kpi-sub" id="kpi-mph">0.0 mph</div>
             </div>
             <div class="kpi">
-              <div class="kpi-label">Motor / Solar</div>
+              <div class="kpi-label">Battery Left</div>
+              <div class="kpi-val"><span id="kpi-soc-big">86</span> <small>%</small></div>
+              <div class="kpi-sub" id="kpi-range">Est. ~85 km range</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Solar Input</div>
+              <div class="kpi-val accent-amber"><span id="kpi-solar">+0</span> <small>W</small></div>
+              <div class="kpi-sub" id="kpi-net-balance">Net 0 W</div>
+            </div>
+            <div class="kpi">
+              <div class="kpi-label">Motor Power</div>
               <div class="kpi-val"><span id="kpi-power">0</span> <small>W</small></div>
-              <div class="kpi-sub" id="kpi-bat-a">0.00 A / 4.58 A max</div>
+              <div class="kpi-sub" id="kpi-taper">Assist active</div>
             </div>
+          </div>
+
+          <!-- Simple Battery Progress Bar -->
+          <div class="bat-bar-wrap">
+            <div class="bat-bar-fill" id="bat-bar-fill" style="width: 86%"></div>
+          </div>
+
+          <!-- Active Build Tags -->
+          <div class="active-build-tags" id="active-build-tags"></div>
+
+          <!-- Clean Trip & Climate Impact -->
+          <div class="co2-stats" style="margin-top: 10px;">
+            <div>
+              <div class="co2-label">Trip</div>
+              <div class="co2-val" id="val-km">0.00 km</div>
+            </div>
+            <div>
+              <div class="co2-label">Energy</div>
+              <div class="co2-val" id="val-wh">0.0 Wh</div>
+            </div>
+            <div>
+              <div class="co2-label">CO₂ Saved</div>
+              <div class="co2-val accent-green" id="val-co2">0.0 g</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Engineer-Only Deep Telemetry Section -->
+        <section class="panel-section engineer-only hidden">
+          <div class="section-head">
+            <span>Engineer Telemetry</span>
+            <span class="sub-tag">VESC + $EBK</span>
+          </div>
+
+          <div class="kpi-grid">
             <div class="kpi">
-              <div class="kpi-label">Hub Motor</div>
+              <div class="kpi-label">Hub Current</div>
               <div class="kpi-val"><span id="kpi-motor-a">0.00</span> <small>A</small></div>
               <div class="kpi-sub" id="kpi-torque">0.0 N·m axle</div>
             </div>
             <div class="kpi">
-              <div class="kpi-label">13S Battery</div>
+              <div class="kpi-label">Pack Voltage</div>
               <div class="kpi-val"><span id="kpi-volts">52.8</span> <small>V</small></div>
-              <div class="kpi-sub" id="kpi-soc">SOC 86%</div>
+              <div class="kpi-sub" id="kpi-bat-a">0.00 A draw</div>
             </div>
             <div class="kpi">
               <div class="kpi-label">VESC MOSFET</div>
@@ -207,9 +321,9 @@
               <div class="kpi-sub" id="kpi-fet-sub">Derate 70° / Cut 85°</div>
             </div>
             <div class="kpi">
-              <div class="kpi-label">Solar Harvest</div>
-              <div class="kpi-val accent-amber"><span id="kpi-solar">0</span> <small>W</small></div>
-              <div class="kpi-sub" id="kpi-net-balance">Net 0 W</div>
+              <div class="kpi-label">Grid Charge %</div>
+              <div class="kpi-val"><span id="kpi-grid-pct">0</span> <small>%</small></div>
+              <div class="kpi-sub">CO₂ grid factor</div>
             </div>
           </div>
 
@@ -217,42 +331,12 @@
             <div class="chart-legend">
               <span class="leg-speed">● Speed (km/h)</span>
               <span class="leg-power">● Power (W)</span>
-              <span class="leg-cap">-- 25 km/h &amp; 250W limits</span>
+              <span class="leg-cap">-- Limit</span>
             </div>
-            <canvas id="telemetry-chart" width="300" height="88"></canvas>
-          </div>
-        </section>
-
-        <section class="panel-section">
-          <div class="section-head">
-            <span>Pi Zero 2 W Dashboard</span>
-            <span class="sub-tag">co2.py · MX grid</span>
+            <canvas id="telemetry-chart" width="300" height="80"></canvas>
           </div>
 
-          <div class="co2-stats">
-            <div>
-              <div class="co2-label">Distance</div>
-              <div class="co2-val" id="val-km">0.00 km</div>
-            </div>
-            <div>
-              <div class="co2-label">Energy Used</div>
-              <div class="co2-val" id="val-wh">0.0 Wh</div>
-            </div>
-            <div>
-              <div class="co2-label">CO₂ Saved (est.)</div>
-              <div class="co2-val accent-green" id="val-co2">0.0 g</div>
-            </div>
-          </div>
-
-          <div class="control-row compact">
-            <div class="control-label">
-              <span>Charge Source (Grid vs MPPT Solar)</span>
-              <strong id="lbl-grid-share">0% Grid (100% Solar)</strong>
-            </div>
-            <input id="sl-grid-share" type="range" min="0" max="100" step="10" value="0" />
-          </div>
-
-          <div class="uart-box">
+          <div class="uart-box" style="margin-top: 8px;">
             <div class="uart-label">UART $EBK Protocol (115200 baud)</div>
             <code id="uart-line">$EBK,1,0,1,0,0,5280,0,3,0,0,0*00</code>
           </div>

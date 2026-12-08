@@ -1625,3 +1625,589 @@ kbd {
     display: none;
   }
 }
+
+
+/* ============================================================
+   V2 SIMPLIFIED UX, GARAGE SWAPPER, FIRMWARE & QC STYLES
+   ============================================================ */
+.site-nav-cta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.nav-sub-link {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--light-muted);
+  text-decoration: none;
+  padding: 5px 8px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.nav-sub-link:hover,
+.nav-sub-link.active {
+  color: var(--coral);
+  background: rgba(217, 72, 72, 0.08);
+}
+
+body.mode-sim .nav-sub-link {
+  color: var(--muted);
+}
+
+.quick-start-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  padding-top: 22px;
+  border-top: 1px solid var(--light-border);
+}
+
+.qs-step {
+  background: #f8fafc;
+  border: 1px solid var(--light-border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+
+.qs-step:hover {
+  border-color: var(--coral);
+  transform: translateY(-1px);
+}
+
+.qs-step strong {
+  display: block;
+  font-size: 14px;
+  color: var(--light-text);
+  margin-bottom: 4px;
+}
+
+.qs-step span {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--light-muted);
+}
+
+/* Unmistakable 3-Bike Switcher Bar */
+.bike-picker-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.picker-label {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fbbf24;
+  white-space: nowrap;
+}
+
+.bike-btns,
+.mode-pills {
+  display: flex;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.bike-btns button,
+.mode-pills button {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 6px 11px;
+  border-radius: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.bike-btns button:hover,
+.mode-pills button:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.bike-btns button.active {
+  background: var(--coral);
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(217, 72, 72, 0.45);
+}
+
+.mode-pills button.active {
+  background: rgba(34, 211, 238, 0.2);
+  color: var(--cyan);
+}
+
+.btn-garage-accent {
+  background: rgba(251, 191, 36, 0.18) !important;
+  border-color: rgba(251, 191, 36, 0.5) !important;
+  color: #fde68a !important;
+  font-weight: 600 !important;
+}
+
+.btn-garage-accent.active {
+  background: rgba(251, 191, 36, 0.32) !important;
+  color: #fff !important;
+}
+
+/* Live Garage Part & Firmware Swapper Drawer */
+.garage-drawer {
+  position: absolute;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 28px));
+  z-index: 25;
+  background: rgba(11, 18, 32, 0.96);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-radius: 14px;
+  padding: 16px 18px;
+  backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+
+.garage-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.garage-head strong {
+  display: block;
+  font-size: 14px;
+  color: #fde68a;
+}
+
+.garage-head span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.garage-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.garage-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.garage-field span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.garage-field select {
+  background: #0f172a;
+  color: #f8fafc;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.garage-summary {
+  font-size: 11.5px;
+  color: #e2e8f0;
+  background: rgba(30, 41, 59, 0.7);
+  padding: 9px 12px;
+  border-radius: 8px;
+  line-height: 1.45;
+}
+
+.garage-desc {
+  color: var(--muted);
+}
+
+/* Quick Preset Buttons inside Simple Controls */
+.quick-btns {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.quick-btns button {
+  border: 1px solid var(--panel-border);
+  background: rgba(30, 41, 59, 0.72);
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 5px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.quick-btns button.active {
+  background: rgba(34, 211, 238, 0.22);
+  border-color: rgba(34, 211, 238, 0.55);
+  color: #cffafe;
+}
+
+.cam-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(148, 163, 184, 0.12);
+}
+
+/* Plain-English Energy Status Banner & Battery Bar */
+.energy-banner {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 9px 11px;
+  border-radius: 9px;
+  margin-bottom: 10px;
+  text-align: center;
+  line-height: 1.35;
+}
+
+.banner-solar {
+  background: rgba(52, 211, 153, 0.18);
+  border: 1px solid rgba(52, 211, 153, 0.45);
+  color: #6ee7b7;
+}
+
+.banner-mix {
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+}
+
+.banner-bat {
+  background: rgba(34, 211, 238, 0.14);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  color: #a5f3fc;
+}
+
+.banner-fault {
+  background: rgba(248, 113, 113, 0.22);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+
+.bat-bar-wrap {
+  height: 7px;
+  width: 100%;
+  background: rgba(30, 41, 59, 0.9);
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 9px;
+}
+
+.bat-bar-fill {
+  height: 100%;
+  background: #22d3ee;
+  transition: width 0.25s ease;
+}
+
+.active-build-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.active-build-tags span {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: rgba(30, 41, 59, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+  color: #cbd5e1;
+}
+
+/* Help Modal */
+.help-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  background: rgba(2, 6, 14, 0.72);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.help-card {
+  width: min(560px, 100%);
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  border-radius: 16px;
+  padding: 22px 24px;
+  color: #e2e8f0;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+}
+
+.help-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.help-steps {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #cbd5e1;
+}
+
+.help-steps strong {
+  color: #fff;
+}
+
+/* Firmware Configurator & Ecosystem Cards */
+.fw-builder-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.fw-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fw-field span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--light-text);
+}
+
+.fw-field select {
+  padding: 9px 11px;
+  border-radius: 9px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  font-size: 13px;
+}
+
+.fw-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.fw-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.link-btn {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.fw-preview-wrap {
+  background: #0f172a;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid #1e293b;
+}
+
+.fw-preview-head {
+  padding: 9px 14px;
+  font-size: 11.5px;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+}
+
+.fw-preview-wrap pre {
+  padding: 14px;
+  color: #e2e8f0;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+.eco-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 14px;
+}
+
+.eco-card {
+  background: #f8fafc;
+  border: 1px solid var(--light-border);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.eco-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+}
+
+.eco-plat {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.plat-github {
+  background: #0f172a;
+  color: #fff;
+}
+
+.plat-huggingface {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.plat-openweb {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.eco-lic {
+  font-family: var(--font-mono);
+  color: var(--light-muted);
+}
+
+.eco-card h3 {
+  font-size: 14.5px;
+}
+
+.eco-card h3 a {
+  color: var(--coral);
+  text-decoration: none;
+}
+
+.eco-card h3 a:hover {
+  text-decoration: underline;
+}
+
+.eco-what {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--light-muted);
+}
+
+.eco-how {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--light-text);
+  background: #fff;
+  border: 1px solid var(--light-border);
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+/* Quality Control Summary Bar */
+.qc-summary-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  border-radius: 14px;
+  padding: 16px 20px;
+  margin-bottom: 22px;
+}
+
+.qc-summary-bar strong {
+  display: block;
+  font-size: 15px;
+  margin-bottom: 2px;
+}
+
+.qc-summary-bar span {
+  font-size: 13px;
+}
+
+.qc-pass {
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+}
+
+.qc-fail {
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #991b1b;
+}
+
+.qc-timestamp {
+  font-family: var(--font-mono);
+  font-size: 11.5px !important;
+  opacity: 0.85;
+}
+
+@media (max-width: 960px) {
+  .quick-start-strip,
+  .fw-builder-grid,
+  .garage-grid {
+    grid-template-columns: 1fr;
+  }
+  .site-nav-cta {
+    display: none;
+  }
+}
+
+
+/* Responsive polish for narrower laptops & tablets */
+.hud-top {
+  z-index: 20;
+}
+
+@media (max-width: 1240px) {
+  .site-brand-tag {
+    display: none;
+  }
+  .site-links a {
+    font-size: 12px;
+    padding: 5px 8px;
+  }
+  .panel {
+    top: 108px;
+  }
+  .garage-drawer {
+    top: 108px;
+  }
+}

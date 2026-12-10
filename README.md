@@ -1,32 +1,63 @@
-# Open e-bike conversion kit, v1 (design package)
+# Open E-Bike Kit (v1)
 
-Open plans for converting a pedal bike to electric assist. MIT licence (see LICENSE).
-Open plans only: nothing here is for sale, and no kit is sold.
+**Open-source, economically viable, easy-to-build alternative-energy kits that work in any country.**
 
-**Not certified. No claim of legal compliance anywhere. Needs a qualified review
-before anyone builds or rides this. Read [SAFETY.md](SAFETY.md) first.**
+This repository is our first reference kit: open plans (MIT license, see [LICENSE](LICENSE)) for converting a standard pedal bicycle into an electric-assist bike—with optional solar charging—using generic, locally sourceable parts. Open plans only: nothing here is for sale, and no kit is sold.
 
-v1 reference build (Mexico first):
-- geared 48 V rear hub motor, ~250 W class
-- 13S Li-ion pack with BMS (54.6 V full, ~39 V empty)
-- unmodified VESC-class controller (GPL firmware, obtained separately, not included)
-- our ESP32 display and logic board (MIT): cadence PAS assist levels, brake cut-off,
-  run/charge state logic, VESC UART link
-- optional MPPT solar charging
-- Raspberry Pi variant: Pico 2 (RP2350) in place of the ESP32 (same core code), plus an optional
-  Pi Zero 2 W dashboard (speed, battery, assist, solar, ride log, CO2-saved estimate). Safety
-  cut-offs never depend on the Linux board.
+> **Safety notice:** **Not certified. No claim of legal compliance anywhere. Needs a qualified review before anyone builds or rides this. Read [SAFETY.md](SAFETY.md) first** ([Español](SAFETY.es.md) · [Français](SAFETY.fr.md)).
 
-| Path | What |
+---
+
+## Start Here (5-Minute Overview)
+
+1. **Read safety rules first:** [SAFETY.md](SAFETY.md) ([ES](SAFETY.es.md) · [FR](SAFETY.fr.md))
+2. **Source your parts locally:** [BOM.csv](BOM.csv) — filter `category=core` for the simplest, lowest-cost build. Every line lists its `sourcing_tier` and `local_equivalent` so you can buy parts in *any* country without relying on a single store.
+3. **Follow the step-by-step build guide:** [BUILD-GUIDE.md](BUILD-GUIDE.md) ([Español](BUILD-GUIDE.es.md) · [Français](BUILD-GUIDE.fr.md))
+4. **Verify before riding:** run the unit tests below and complete the wheel-off-the-ground checklist in Section 6 of the build guide.
+5. **Want to test a build virtually first?** Try the optional 3D physics simulator in [sim/](sim/) (`https://open-ebike-kit.yamesai.workers.dev`)—a side tool for testing motor/battery/solar combinations before buying hardware.
+
+---
+
+## What's in the v1 Reference Build
+
+- **Core build (simplest & lowest cost):**
+  - 48 V geared rear hub motor (~250 W class) + normally-closed (NC) brake-cut levers
+  - 13S Li-ion battery pack with smart BMS (54.6 V full, ~39 V empty)
+  - Unmodified VESC-class controller rated >= 60 V (GPL firmware, obtained separately)
+  - Open logic board (MIT): **ESP32** *or* **Raspberry Pi Pico 2 (RP2350)** running the same core code (cadence PAS assist levels, fail-safe NC brake cut-off, hardware watchdog, run/charge state logic, VESC UART link)
+  - Parametric 3D-printable mounts ([cad/](cad/)) in PETG/ASA
+- **Optional add-ons:**
+  - **Solar charging:** boost MPPT charge controller (54.6 V CV) + default-off charge relay
+  - **Ride dashboard:** Raspberry Pi Zero 2 W ([dashboard/](dashboard/)) for speed, battery, assist, solar input, CSV ride log, and CO2-saved estimate. Safety cut-offs *never* depend on the Linux board.
+
+---
+
+## Repository Map
+
+| Path | What it is |
 |---|---|
-| BOM.csv | Parts list; prices and URLs only where our research saw one |
-| docs/WIRING.md | Wiring diagram (mermaid) |
-| docs/VESC-CONFIG.md | VESC Tool setting notes (verify on hardware) |
-| firmware/ | ESP32 / Pico 2 firmware (PlatformIO, Arduino) + native unit tests |
-| dashboard/ | Optional Pi Zero 2 W dashboard (Python) + pytest |
-| docs/TELEMETRY.md | Telemetry line protocol and CO2 estimate method |
-| cad/ | OpenSCAD parametric mounts (display, controller box, PAS bracket, Pi Zero case) |
-| BUILD-GUIDE.md | Build guide (EN); .es / .fr: safety steps translated, rest stub |
-| SAFETY.md | Hazards and open safety/legal items (SAFETY.es.md, SAFETY.fr.md: machine-assisted, need native review) |
+| [SAFETY.md](SAFETY.md) | Hazards and open safety/legal items ([ES](SAFETY.es.md) · [FR](SAFETY.fr.md)) |
+| [BUILD-GUIDE.md](BUILD-GUIDE.md) | Step-by-step build & power-up guide ([ES](BUILD-GUIDE.es.md) · [FR](BUILD-GUIDE.fr.md)) |
+| [BOM.csv](BOM.csv) | Country-adaptable parts list (core vs. optional, sourcing tier, local equivalents, reference prices) |
+| [KIT-TEMPLATE.md](KIT-TEMPLATE.md) | Reusable template for creating new open alternative-energy kits |
+| [docs/WIRING.md](docs/WIRING.md) | Wiring diagram (Mermaid) for ESP32 and Raspberry Pi variants |
+| [docs/VESC-CONFIG.md](docs/VESC-CONFIG.md) | VESC Tool settings (verify on hardware) |
+| [docs/TELEMETRY.md](docs/TELEMETRY.md) | Telemetry line protocol and CO2 estimate method |
+| [firmware/](firmware/) | ESP32 / Pico 2 firmware (PlatformIO, Arduino) + native unit tests |
+| [dashboard/](dashboard/) | Optional Pi Zero 2 W dashboard (Python) + pytest |
+| [cad/](cad/) | Parametric OpenSCAD mounts (display, controller box, PAS bracket, Pi Zero case, solar clamp) |
+| [sim/](sim/) | Optional browser 3D MuJoCo simulator (side project for testing builds) |
 
-Tests: `cd firmware && pio test -e native`; `cd dashboard && python3 -m pytest tests`
+---
+
+## Running Tests
+
+```bash
+cd firmware && pio test -e native
+cd dashboard && python3 -m pytest tests
+```
+
+Optional simulator (local preview):
+```bash
+cd sim && npm ci && npm run dev
+```

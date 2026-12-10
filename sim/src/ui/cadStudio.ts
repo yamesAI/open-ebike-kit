@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { STLExporter } from 'three/examples/jsm/exporters/STLExporter.js';
 import { CAD_PARTS, type CadPartId, type CadPartSpec } from '../data/cadParts';
+import { CadAssemblyBuilder, type AssemblySimConfig } from './cadAssemblyBuilder';
 
 function downloadText(filename: string, content: string, mime = 'text/plain;charset=utf-8'): void {
   const blob = new Blob([content], { type: mime });
@@ -340,12 +341,84 @@ export class CadStudioController {
   private currentPart: CadPartSpec = CAD_PARTS[0];
   private currentParams: Record<string, number> = {};
   private animId = 0;
+  private assemblyBuilder = new CadAssemblyBuilder();
+  private mode: 'assembly' | 'single' = 'assembly';
+  private onTestInSim: ((cfg: AssemblySimConfig) => void) | null = null;
 
-  public mount(root: HTMLElement, initialPartId?: CadPartId): void {
+  public mount(
+    root: HTMLElement,
+    initialPartId?: CadPartId,
+    onTestInSim?: (cfg: AssemblySimConfig) => void
+  ): void {
+    this.onTestInSim = onTestInSim ?? null;
+    this.mode = initialPartId ? 'single' : 'assembly';
     const startPart = CAD_PARTS.find((p) => p.id === initialPartId) ?? CAD_PARTS[0];
     this.selectPartData(startPart);
 
     root.innerHTML = `
+      <div class="editorial-wrap cad-studio-wrap">
+        <div class="cad-mode-bar">
+          <div>
+            <div class="section-kicker">3D CAD STUDIO · BUILD PIECE BY PIECE → TEST IN SIM</div>
+            <h1>Build Your Kit Piece by Piece, Then Test It in 3D Sim</h1>
+          </div>
+          <div class="cad-mode-tabs" id="cad-mode-tabs">
+            <button data-mode="assembly" class="${this.mode === 'assembly' ? 'active' : ''}">1. Piece-by-Piece Assembly (Pedals → Solar)</button>
+            <button data-mode="single" class="${this.mode === 'single' ? 'active' : ''}">2. Single Part &amp; Blueprints (.scad / .stl)</button>
+          </div>
+        </div>
+        <div id="cad-mode-host"></div>
+      </div>
+    `;
+
+    root.querySelectorAll<HTMLButtonElement>('#cad-mode-tabs button').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const nextMode = btn.dataset.mode as 'assembly' | 'single';
+        if (nextMode === this.mode) return;
+        this.mode = nextMode;
+        this.syncModeTabs(root);
+        this.mountActiveMode(root);
+      });
+    });
+
+    this.mountActiveMode(root);
+  }
+
+  private syncModeTabs(root: HTMLElement): void {
+    root.querySelectorAll<HTMLButtonElement>('#cad-mode-tabs button').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.mode === this.mode);
+    });
+  }
+
+  private disposeSingleRenderer(): void {
+    cancelAnimationFrame(this.animId);
+    if (this.renderer) {
+      this.renderer.dispose();
+      this.renderer = null;
+    }
+  }
+
+  private mountActiveMode(root: HTMLElement): void {
+    const host = root.querySelector<HTMLElement>('#cad-mode-host')!;
+    this.disposeSingleRenderer();
+    this.assemblyBuilder.unmount();
+
+    if (this.mode === 'assembly') {
+      this.assemblyBuilder.mount(
+        host,
+        (cfg) => this.onTestInSim?.(cfg),
+        (partId) => {
+          const found = CAD_PARTS.find((p) => p.id === partId);
+          if (found) this.selectPartData(found);
+          this.mode = 'single';
+          this.syncModeTabs(root);
+          this.mountActiveMode(root);
+        }
+      );
+      return;
+    }
+
+    host.innerHTML = `
       <div class="cad-shell">
         <div class="cad-sidebar">
           <h3>Printable CAD Library</h3>
@@ -398,25 +471,25 @@ export class CadStudioController {
       </div>
     `;
 
-    this.initThree(root.querySelector<HTMLElement>('#cad-3d-canvas')!);
-    this.renderPartList(root);
-    this.renderCurrentPart(root);
+    this.initThree(host.querySelector<HTMLElement>('#cad-3d-canvas')!);
+    this.renderPartList(host);
+    this.renderCurrentPart(host);
 
-    root.querySelector('#cad-reset-params')?.addEventListener('click', () => {
+    host.querySelector('#cad-reset-params')?.addEventListener('click', () => {
       this.selectPartData(this.currentPart);
-      this.renderCurrentPart(root);
+      this.renderCurrentPart(host);
     });
-    root.querySelector('#cad-dl-scad')?.addEventListener('click', () => {
+    host.querySelector('#cad-dl-scad')?.addEventListener('click', () => {
       downloadText(this.currentPart.filename, this.currentPart.buildScad(this.currentParams));
     });
-    root.querySelector('#cad-dl-stl')?.addEventListener('click', () => {
+    host.querySelector('#cad-dl-stl')?.addEventListener('click', () => {
       if (!this.activeMeshGroup) return;
       const exporter = new STLExporter();
       const stl = exporter.parse(this.activeMeshGroup);
       const outName = this.currentPart.filename.replace(/\.scad$/, '.stl');
       downloadText(outName, typeof stl === 'string' ? stl : new TextDecoder().decode(stl));
     });
-    root.querySelector('#cad-dl-svg')?.addEventListener('click', () => {
+    host.querySelector('#cad-dl-svg')?.addEventListener('click', () => {
       const svg = buildBlueprintSvg(this.currentPart, this.currentParams);
       const outName = this.currentPart.filename.replace(/\.scad$/, '-blueprint.svg');
       downloadText(outName, svg, 'image/svg+xml;charset=utf-8');
@@ -424,11 +497,8 @@ export class CadStudioController {
   }
 
   public unmount(): void {
-    cancelAnimationFrame(this.animId);
-    if (this.renderer) {
-      this.renderer.dispose();
-      this.renderer = null;
-    }
+    this.disposeSingleRenderer();
+    this.assemblyBuilder.unmount();
   }
 
   private selectPartData(part: CadPartSpec): void {

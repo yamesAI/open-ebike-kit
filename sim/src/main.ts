@@ -8,6 +8,7 @@ import { EbikeScene, type CameraMode, type TrikeLivery } from './scene/ebikeScen
 import { EbikeController, EbikeElectricalPlant, type ControllerOutputs } from './sim/controller';
 import { formatEbkLine, RideTracker } from './sim/co2';
 import { MujocoEbikeEngine, type VehicleId } from './sim/mujocoEngine';
+import type { AssemblySimConfig } from './ui/cadAssemblyBuilder';
 import { CadStudioController } from './ui/cadStudio';
 import { renderFirmwarePage, renderQcPage } from './ui/firmwareAndQcPages';
 import { OledDisplay, TelemetryChart } from './ui/oledDisplay';
@@ -75,24 +76,38 @@ class SimulatorApp {
   private lastChassisPos: [number, number, number] = [0, 0, 0.33];
   private keys = new Set<string>();
 
-  public async activate(requestedVehicle?: VehicleId, requestedLivery?: TrikeLivery): Promise<void> {
+  public async activate(
+    requestedVehicle?: VehicleId,
+    requestedLivery?: TrikeLivery,
+    requestedBuild?: AssemblySimConfig
+  ): Promise<void> {
     this.active = true;
     $<HTMLDivElement>('sim-shell').classList.remove('hidden');
+
+    const targetVehicle = requestedBuild?.vehicle ?? requestedVehicle;
 
     if (!this.initialized && !this.initializing) {
       this.initializing = true;
       if (requestedLivery) this.livery = requestedLivery;
-      await this.boot(requestedVehicle ?? this.vehicle);
+      await this.boot(targetVehicle ?? this.vehicle, requestedBuild);
       this.initializing = false;
       this.initialized = true;
     } else if (this.initialized) {
       this.scene.resize();
       if (requestedLivery) this.livery = requestedLivery;
-      if (requestedVehicle && requestedVehicle !== this.vehicle) {
-        this.switchVehicle(requestedVehicle, this.livery);
-      } else {
-        this.syncUiControls();
+      if (requestedBuild) {
+        this.motorId = requestedBuild.motorId;
+        this.batteryId = requestedBuild.batteryId;
+        this.solarId = requestedBuild.solarId;
+        this.firmwareId = requestedBuild.firmwareId;
       }
+      if (targetVehicle && targetVehicle !== this.vehicle) {
+        this.switchVehicle(targetVehicle, this.livery);
+      }
+      if (requestedBuild) {
+        this.applyGaragePresets();
+      }
+      this.syncUiControls();
     }
     this.lastFrameTime = performance.now();
   }
@@ -102,9 +117,16 @@ class SimulatorApp {
     $<HTMLDivElement>('sim-shell').classList.add('hidden');
   }
 
-  private async boot(startVehicle: VehicleId): Promise<void> {
+  private async boot(startVehicle: VehicleId, initialBuild?: AssemblySimConfig): Promise<void> {
     this.vehicle = startVehicle;
-    this.solarId = startVehicle === 'david_solar_trike' ? 'solar_260w' : 'solar_110w';
+    if (initialBuild) {
+      this.motorId = initialBuild.motorId;
+      this.batteryId = initialBuild.batteryId;
+      this.solarId = initialBuild.solarId;
+      this.firmwareId = initialBuild.firmwareId;
+    } else {
+      this.solarId = startVehicle === 'david_solar_trike' ? 'solar_260w' : 'solar_110w';
+    }
     const loadingOverlay = $<HTMLDivElement>('loading-overlay');
     const loadingStatus = $<HTMLParagraphElement>('loading-status');
 
@@ -707,11 +729,13 @@ const pageContent = $<HTMLElement>('page-content');
 let pendingCadPart: CadPartId | undefined;
 let pendingSimVehicle: VehicleId | undefined;
 let pendingSimLivery: TrikeLivery | undefined;
+let pendingSimBuild: AssemblySimConfig | undefined;
 
 const navCallbacks: PortalNavCallbacks = {
   openSim: (vehicle, livery) => {
     pendingSimVehicle = vehicle;
     pendingSimLivery = livery;
+    pendingSimBuild = undefined;
     window.location.hash = '#sim';
   },
   openCad: (partId) => {
@@ -739,9 +763,11 @@ function renderRoute() {
     pageContent.classList.add('hidden');
     const v = pendingSimVehicle;
     const l = pendingSimLivery;
+    const b = pendingSimBuild;
     pendingSimVehicle = undefined;
     pendingSimLivery = undefined;
-    void simApp.activate(v, l);
+    pendingSimBuild = undefined;
+    void simApp.activate(v, l, b);
     return;
   }
 
@@ -755,7 +781,12 @@ function renderRoute() {
   else if (route === 'cad') {
     const p = pendingCadPart;
     pendingCadPart = undefined;
-    cadStudio.mount(pageContent, p);
+    cadStudio.mount(pageContent, p, (cfg) => {
+      pendingSimBuild = cfg;
+      pendingSimVehicle = cfg.vehicle;
+      pendingSimLivery = undefined;
+      window.location.hash = '#sim';
+    });
   } else if (route === 'firmware') renderFirmwarePage(pageContent, navCallbacks);
   else if (route === 'qc') renderQcPage(pageContent, navCallbacks);
   else if (route === 'ip-legal') renderIpLegalPage(pageContent);

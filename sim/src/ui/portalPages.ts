@@ -8,6 +8,11 @@
 import { BOM_ITEMS, type ComponentCategory } from '../data/bom';
 import type { CadPartId } from '../data/cadParts';
 import {
+  renderHowItWorksGraphic,
+  renderPartSvg,
+  SIMPLE_PART_MAP,
+} from '../data/simpleParts';
+import {
   DEFENSIVE_PUBLICATION_STEPS,
   LICENSE_BOUNDARIES,
   PATENT_LANDSCAPE,
@@ -181,6 +186,8 @@ export function renderComponentsPage(root: HTMLElement, nav: PortalNavCallbacks)
     'MPPT Solar Add-On',
     '3D-Printed Mounts',
   ];
+  let viewMode: 'simple' | 'engineer' = 'simple';
+  let simpleFilter: 'must_have' | 'all' | 'optional' = 'must_have';
   let selectedCat: 'All' | ComponentCategory = 'All';
   let search = '';
 
@@ -188,16 +195,28 @@ export function renderComponentsPage(root: HTMLElement, nav: PortalNavCallbacks)
     <div class="editorial-wrap">
       <div class="page-head">
         <div>
-          <div class="section-kicker">MODULAR BILL OF MATERIALS · BOM.CSV + SOLAR EXTENSION</div>
-          <h1>Separate Components &amp; Subsystem Catalog</h1>
-          <p>Every mechanical, electrical, safety, and solar component in the kit—structured for local sourcing, community workshops, and future product kits.</p>
+          <div class="section-kicker">PARTS GUIDE · SIMPLE PICTURES + FULL BOM</div>
+          <h1>What Each Piece Does (Simple Picture Guide)</h1>
+          <p>No engineering jargon required. Start with the <strong>Must-Have</strong> pieces to build a working bike in any country, or switch to Full Engineer BOM for exact numbers.</p>
         </div>
-        <button id="btn-export-bom" class="btn-secondary-outline">Export BOM (.CSV)</button>
+        <div class="page-head-actions">
+          <button id="btn-go-cad-asm" class="btn-primary-coral">Build Piece-by-Piece in CAD →</button>
+          <button id="btn-export-bom" class="btn-secondary-outline">Export BOM (.CSV)</button>
+        </div>
       </div>
 
-      <div class="filter-bar">
+      ${renderHowItWorksGraphic()}
+
+      <div class="parts-mode-bar">
+        <div class="cad-mode-tabs" id="bom-view-tabs">
+          <button data-v="simple" class="active">Simple Picture Guide</button>
+          <button data-v="engineer">Full Engineer BOM (Specs)</button>
+        </div>
+        <input type="search" id="bom-search" class="search-input" placeholder="Search: battery, motor, sun, fuse, brain..." />
+      </div>
+
+      <div class="filter-bar" id="bom-filter-bar">
         <div class="cat-pills" id="bom-cats"></div>
-        <input type="search" id="bom-search" class="search-input" placeholder="Search parts, specs, VESC, Pico 2, MPPT..." />
       </div>
 
       <div class="bom-grid" id="bom-grid"></div>
@@ -208,53 +227,126 @@ export function renderComponentsPage(root: HTMLElement, nav: PortalNavCallbacks)
   const grid = root.querySelector('#bom-grid')!;
   const searchInp = root.querySelector<HTMLInputElement>('#bom-search')!;
 
-  function draw() {
-    catWrap.innerHTML = categories
-      .map(
-        (c) => `<button class="cat-pill ${c === selectedCat ? 'active' : ''}" data-cat="${c}">${c}</button>`
-      )
-      .join('');
-    catWrap.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
-      b.addEventListener('click', () => {
-        selectedCat = b.dataset.cat as 'All' | ComponentCategory;
-        draw();
-      });
+  root.querySelector('#btn-go-cad-asm')?.addEventListener('click', () => nav.openCad());
+  root.querySelectorAll<HTMLButtonElement>('#bom-view-tabs button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      viewMode = btn.dataset.v as 'simple' | 'engineer';
+      root.querySelectorAll('#bom-view-tabs button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      draw();
     });
+  });
+
+  function draw() {
+    if (viewMode === 'simple') {
+      const mustCount = BOM_ITEMS.filter((i) => !i.optional).length;
+      const optCount = BOM_ITEMS.filter((i) => i.optional).length;
+      catWrap.innerHTML = `
+        <button class="cat-pill ${simpleFilter === 'must_have' ? 'active' : ''}" data-sf="must_have">✅ Must-Have Pieces (${mustCount})</button>
+        <button class="cat-pill ${simpleFilter === 'optional' ? 'active' : ''}" data-sf="optional">☀️ Optional Extras: Solar &amp; Diary (${optCount})</button>
+        <button class="cat-pill ${simpleFilter === 'all' ? 'active' : ''}" data-sf="all">Show All (${BOM_ITEMS.length})</button>
+      `;
+      catWrap.querySelectorAll<HTMLButtonElement>('button[data-sf]').forEach((b) => {
+        b.addEventListener('click', () => {
+          simpleFilter = b.dataset.sf as 'must_have' | 'all' | 'optional';
+          draw();
+        });
+      });
+    } else {
+      catWrap.innerHTML = categories
+        .map(
+          (c) => `<button class="cat-pill ${c === selectedCat ? 'active' : ''}" data-cat="${c}">${c}</button>`
+        )
+        .join('');
+      catWrap.querySelectorAll<HTMLButtonElement>('button[data-cat]').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedCat = b.dataset.cat as 'All' | ComponentCategory;
+          draw();
+        });
+      });
+    }
 
     const q = search.trim().toLowerCase();
     const filtered = BOM_ITEMS.filter((item) => {
-      if (selectedCat !== 'All' && item.category !== selectedCat) return false;
+      if (viewMode === 'simple') {
+        if (simpleFilter === 'must_have' && item.optional) return false;
+        if (simpleFilter === 'optional' && !item.optional) return false;
+      } else if (selectedCat !== 'All' && item.category !== selectedCat) {
+        return false;
+      }
       if (!q) return true;
+      const simple = SIMPLE_PART_MAP[item.item];
       return (
         item.part.toLowerCase().includes(q) ||
         item.spec.toLowerCase().includes(q) ||
         item.notes.toLowerCase().includes(q) ||
-        item.category.toLowerCase().includes(q)
+        item.category.toLowerCase().includes(q) ||
+        (simple?.kidName.toLowerCase().includes(q) ?? false) ||
+        (simple?.whatItDoes.toLowerCase().includes(q) ?? false) ||
+        (simple?.whereToFind.toLowerCase().includes(q) ?? false)
       );
     });
 
-    grid.innerHTML = filtered
-      .map(
-        (item) => `
-      <article class="bom-card">
-        <div class="bom-card-top">
-          <span class="bom-num">#${String(item.item).padStart(2, '0')} · ${item.category}</span>
-          <span class="status-badge status-${item.status.toLowerCase()}">${item.status}</span>
-        </div>
-        <h3>${item.part} ${item.optional ? '<span class="opt-tag">Optional</span>' : ''}</h3>
-        <div class="bom-spec">${item.spec}</div>
-        <p class="bom-notes">${item.notes}</p>
-        <div class="bom-foot">
-          <span class="bom-price">Qty ${item.qty} · ${item.priceDisplay}</span>
-          <div class="bom-actions">
-            ${item.cadId ? `<button class="btn-mini-coral" data-cad="${item.cadId}">View CAD</button>` : ''}
-            ${item.sourceUrl ? `<a href="${item.sourceUrl}" target="_blank" rel="noopener" class="btn-mini-link">Ref ↗</a>` : ''}
+    if (viewMode === 'simple') {
+      grid.innerHTML = filtered
+        .map((item) => {
+          const simple = SIMPLE_PART_MAP[item.item];
+          return `
+            <article class="bom-card simple-part-card">
+              <div class="simple-card-header">
+                <div class="simple-svg-box">${simple ? renderPartSvg(simple.iconKey) : ''}</div>
+                <div class="simple-card-title">
+                  <span class="simple-badge ${item.optional ? 'badge-extra' : 'badge-must'}">
+                    ${item.optional ? 'Optional Extra' : 'Must Have'} · Need ${item.qty}
+                  </span>
+                  <h3>${simple ? simple.kidName : item.part}</h3>
+                </div>
+              </div>
+              <p class="simple-what-it-does">${simple ? simple.whatItDoes : item.notes}</p>
+              <div class="simple-where"><strong>Where to get it:</strong> ${simple ? simple.whereToFind : 'Local or online shop'}</div>
+              <details class="simple-eng-details">
+                <summary>Engineer Details (Part #${item.item} · ${item.priceDisplay})</summary>
+                <div class="simple-eng-body">
+                  <div><strong>Technical Name:</strong> ${item.part}</div>
+                  <div><strong>Spec:</strong> <code>${item.spec}</code></div>
+                  <div><strong>Notes:</strong> ${item.notes}</div>
+                </div>
+              </details>
+              <div class="bom-foot">
+                <span class="bom-price">${item.priceDisplay}</span>
+                <div class="bom-actions">
+                  ${item.cadId ? `<button class="btn-mini-coral" data-cad="${item.cadId}">See 3D Part</button>` : ''}
+                  ${item.sourceUrl ? `<a href="${item.sourceUrl}" target="_blank" rel="noopener" class="btn-mini-link">Example Link ↗</a>` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    } else {
+      grid.innerHTML = filtered
+        .map(
+          (item) => `
+        <article class="bom-card">
+          <div class="bom-card-top">
+            <span class="bom-num">#${String(item.item).padStart(2, '0')} · ${item.category}</span>
+            <span class="status-badge status-${item.status.toLowerCase()}">${item.status}</span>
           </div>
-        </div>
-      </article>
-    `
-      )
-      .join('');
+          <h3>${item.part} ${item.optional ? '<span class="opt-tag">Optional</span>' : ''}</h3>
+          <div class="bom-spec">${item.spec}</div>
+          <p class="bom-notes">${item.notes}</p>
+          <div class="bom-foot">
+            <span class="bom-price">Qty ${item.qty} · ${item.priceDisplay}</span>
+            <div class="bom-actions">
+              ${item.cadId ? `<button class="btn-mini-coral" data-cad="${item.cadId}">View CAD</button>` : ''}
+              ${item.sourceUrl ? `<a href="${item.sourceUrl}" target="_blank" rel="noopener" class="btn-mini-link">Ref ↗</a>` : ''}
+            </div>
+          </div>
+        </article>
+      `
+        )
+        .join('');
+    }
 
     grid.querySelectorAll<HTMLButtonElement>('button[data-cad]').forEach((btn) => {
       btn.addEventListener('click', () => nav.openCad(btn.dataset.cad as CadPartId));

@@ -29,134 +29,134 @@ export interface SimplePartGuide {
 
 export const SIMPLE_PART_MAP: Record<number, SimplePartGuide> = {
   1: {
-    kidName: 'The Motor Wheel + Stop Levers',
-    whatItDoes: 'Pushes the back wheel to help you ride, and stops the motor the second you squeeze the brakes.',
+    kidName: 'Rear Hub Motor Wheel & Brake Levers',
+    whatItDoes: 'Adds electric assist to the rear wheel and cuts motor power the instant you squeeze either brake.',
     whereToFind: 'Any local bicycle or e-bike shop',
     iconKey: 'motor_wheel',
   },
   2: {
-    kidName: 'The Muscle Box (Motor Controller)',
-    whatItDoes: 'Takes power from the battery and feeds it smoothly to the motor wheel so the bike starts gently.',
+    kidName: 'Motor Controller (VESC)',
+    whatItDoes: 'Takes power from the battery and feeds it smoothly to the hub motor so acceleration stays controlled.',
     whereToFind: 'Online robotics or e-bike electronics shop',
     iconKey: 'muscle_box',
   },
   3: {
-    kidName: 'Extra-Strong Muscle Box (Optional)',
-    whatItDoes: 'Same job as the Muscle Box above, just built extra tough for hotter weather or bigger hills.',
+    kidName: 'High-Voltage Motor Controller (Alternative)',
+    whatItDoes: 'Same job as the Motor Controller above, with extra voltage headroom for steep hills or hot climates.',
     whereToFind: 'Online robotics or e-bike electronics shop',
     iconKey: 'muscle_box',
   },
   4: {
-    kidName: 'The Energy Tank (Battery Pack)',
-    whatItDoes: 'Stores clean electricity to power your ride, with a built-in safety guard so it never overcharges.',
+    kidName: '48 V Battery Pack & Safety BMS',
+    whatItDoes: 'Stores clean electricity for your ride, with a built-in protection board that prevents overcharging or shorts.',
     whereToFind: 'Local e-bike or solar battery builder',
     iconKey: 'battery',
   },
   5: {
-    kidName: 'The Pedal Counter (PAS Sensor)',
-    whatItDoes: 'Watches your pedals spin so the motor only pushes when you are pedalling.',
+    kidName: 'Pedal Assist Sensor (PAS)',
+    whatItDoes: 'Detects when you are pedalling so the motor only assists while you pedal and cuts out when you coast.',
     whereToFind: 'Local e-bike shop or online',
     iconKey: 'pedal_sensor',
   },
   6: {
-    kidName: 'The Little Brain (ESP32)',
-    whatItDoes: 'The tiny computer that listens to your pedals, buttons, and brakes, and tells the motor what to do.',
+    kidName: 'Main Control Board (ESP32)',
+    whatItDoes: 'Reads your pedals, buttons, and brakes, enforces safety cut-offs, and tells the motor controller how much assist to send.',
     whereToFind: 'Any local electronics or hobby shop',
     iconKey: 'brain_chip',
   },
   7: {
-    kidName: 'The Handlebar Speed Screen',
-    whatItDoes: 'Shows your speed, battery level, and how much motor help you picked—right on your handlebars.',
+    kidName: 'Handlebar Display (1.3" OLED)',
+    whatItDoes: 'Shows your live speed, battery level, and assist setting clearly on the handlebars.',
     whereToFind: 'Any local electronics shop',
     iconKey: 'screen',
   },
   8: {
-    kidName: 'The 3 Handlebar Buttons',
-    whatItDoes: 'Lets you turn the bike on or off, and press UP or DOWN to get more or less motor help.',
+    kidName: 'Handlebar Control Buttons (3×)',
+    whatItDoes: 'Turns the system on or off and lets you step assist power up or down while riding.',
     whereToFind: 'Any hardware, motorcycle, or electronics shop',
     iconKey: 'buttons',
   },
   9: {
-    kidName: 'Small Power Step-Down (For Brain)',
-    whatItDoes: 'Shrinks the big battery power down to a gentle 5 V so the Little Brain does not get zapped.',
+    kidName: '5 V Power Converter (Control Board)',
+    whatItDoes: 'Steps the 48 V battery down to a steady 5 V to safely power the control board.',
     whereToFind: 'Any local electronics shop',
     iconKey: 'power_reducer',
   },
   10: {
-    kidName: 'The Safety Fuse',
-    whatItDoes: 'Snaps off the power instantly if a wire ever shorts out, protecting you and the battery from sparks.',
+    kidName: 'Main Safety Fuse & Holder',
+    whatItDoes: 'Breaks the circuit immediately if a short occurs, protecting the battery and wiring from sparks or fire.',
     whereToFind: 'Local solar or EV electrical shop',
     iconKey: 'fuse',
   },
   11: {
-    kidName: 'The Big On/Off Safety Switch',
-    whatItDoes: 'Completely disconnects the battery when you park or work on the bike so nothing can turn on by mistake.',
+    kidName: 'Main Power Switch (60 V+ DC)',
+    whatItDoes: 'Physically disconnects the battery when parked or servicing the bike so nothing can power on unexpectedly.',
     whereToFind: 'Local solar or electrical supply shop',
     iconKey: 'switch',
   },
   12: {
-    kidName: 'The Sun Charger Box (MPPT)',
-    whatItDoes: 'Turns sunlight from a solar panel into the exact right voltage to safely fill up your battery.',
+    kidName: 'Solar Charge Controller (MPPT)',
+    whatItDoes: 'Converts variable solar panel power into the exact 54.6 V needed to charge the battery safely.',
     whereToFind: 'Solar supply store or online',
     iconKey: 'solar_charger',
   },
   13: {
-    kidName: 'The Auto Charge Gate (Relay)',
-    whatItDoes: 'Lets the Little Brain safely open or close the solar charger path—always OFF when the bike starts.',
+    kidName: 'Charge Control Relay',
+    whatItDoes: 'Lets the control board safely connect or isolate the solar charger—defaults to OFF at startup.',
     whereToFind: 'Local electronics or solar shop',
     iconKey: 'relay',
   },
   14: {
-    kidName: 'Tiny Charger Checker (Resistors)',
-    whatItDoes: 'Two tiny parts that safely tell the Little Brain when a charger is plugged in so the motor stays off.',
+    kidName: 'Charger Sense Resistors',
+    whatItDoes: 'Safely scales charger voltage so the control board knows when a charger is plugged in and locks out the motor.',
     whereToFind: 'Any electronics shop (costs pennies)',
     iconKey: 'resistor',
   },
   15: {
-    kidName: 'Power Wires & Snap Plugs',
-    whatItDoes: 'Thick, safe wires and easy-to-unplug connectors that link the battery, fuse, switch, and motor.',
+    kidName: 'Power Cables & Connectors',
+    whatItDoes: 'Flexible copper battery cables, quick-disconnect plugs, and signal wires linking every component.',
     whereToFind: 'Any local hardware or hobby shop',
     iconKey: 'wires',
   },
   16: {
-    kidName: '3D-Printed Plastic Holders',
-    whatItDoes: 'Custom brackets that hold the screen, brain, sensor, and controller box neatly onto your bike frame.',
-    whereToFind: 'Local 3D print shop (or make from metal/plastic)',
+    kidName: '3D-Printed Mounting Brackets',
+    whatItDoes: 'Custom PETG/ASA brackets that mount the display, sensor, and controller box cleanly onto your frame.',
+    whereToFind: 'Local 3D print shop (or simple metal/PVC brackets)',
     iconKey: 'printed_mount',
   },
   17: {
-    kidName: 'Alternate Little Brain (Pico 2)',
-    whatItDoes: 'Does the exact same job as the ESP32 Brain (#6)—use whichever one is cheaper or easier to find near you.',
+    kidName: 'Alternative Control Board (Pico 2)',
+    whatItDoes: 'Runs the exact same firmware as the ESP32 (#6)—use whichever board is cheaper or easier to source locally.',
     whereToFind: 'Raspberry Pi resellers or electronics shops',
     iconKey: 'brain_chip',
   },
   18: {
-    kidName: 'Ride Diary Computer (Pi Zero)',
-    whatItDoes: 'An optional mini-computer that logs your trips and counts how much CO₂ you saved. Not needed to ride!',
+    kidName: 'Ride Logger Computer (Pi Zero 2 W)',
+    whatItDoes: 'Optional mini-computer that logs trips and estimates CO₂ saved. Not required to ride.',
     whereToFind: 'Raspberry Pi resellers',
     iconKey: 'mini_computer',
   },
   19: {
-    kidName: 'Extra Screen for Ride Diary',
-    whatItDoes: 'Shows your trip log and CO₂ savings if you added the optional Ride Diary Computer.',
+    kidName: 'Dashboard Screen (for Pi Zero)',
+    whatItDoes: 'Optional screen to display live ride stats and CO₂ savings from the Ride Logger.',
     whereToFind: 'Electronics shop',
     iconKey: 'screen',
   },
   20: {
-    kidName: 'Memory Card (For Ride Diary)',
-    whatItDoes: 'Stores the software and your saved ride history on the optional Ride Diary Computer.',
+    kidName: 'microSD Storage Card',
+    whatItDoes: 'Stores the operating system and saved ride logs for the optional Ride Logger.',
     whereToFind: 'Any phone or electronics store',
     iconKey: 'sd_card',
   },
   21: {
-    kidName: 'Separate Power Step-Down (For Pi)',
-    whatItDoes: 'Gives the optional Ride Diary Computer its own power so it can never interrupt the bike’s safety brain.',
+    kidName: 'Dedicated 5 V Converter (for Pi Zero)',
+    whatItDoes: 'Gives the optional Ride Logger its own isolated power so it can never interrupt the bike’s safety controller.',
     whereToFind: 'Any electronics shop',
     iconKey: 'power_reducer',
   },
   22: {
-    kidName: 'The Sun Roof (Solar Panel)',
-    whatItDoes: 'Catches sunlight while you ride or park and turns it into free, clean electricity for your battery!',
+    kidName: 'Solar Panel & Mounting Struts',
+    whatItDoes: 'Captures sunlight while riding or parked to recharge your battery off-grid.',
     whereToFind: 'Local solar installer or online',
     iconKey: 'solar_panel',
   },
@@ -337,46 +337,46 @@ export function renderHowItWorksGraphic(): string {
     <div class="how-works-card">
       <div class="how-works-head">
         <div>
-          <span class="section-kicker">THE BIG PICTURE · NO JARGON</span>
-          <h2>How an Electric Solar Bike Works (6 Simple Jobs)</h2>
-          <p>Every piece in the kit does one simple job. Follow the arrows from sunlight or wall power to the wheel:</p>
+          <span class="section-kicker">SYSTEM OVERVIEW · PLAIN ENGLISH</span>
+          <h2>How the Kit Works (6 Simple Steps)</h2>
+          <p>Every part in the kit has one clear job. Follow the energy flow from charging to the rear wheel:</p>
         </div>
       </div>
       <div class="flow-diagram-grid">
         <div class="flow-step">
           <div class="flow-emoji">☀️</div>
-          <strong>1. Catch Energy</strong>
-          <span>Wall charger or <em>Sun Roof</em> fills the tank.</span>
+          <strong>1. Power Source</strong>
+          <span>Wall charger or <em>Solar Panel</em> charges the pack.</span>
         </div>
         <div class="flow-arrow">→</div>
         <div class="flow-step">
           <div class="flow-emoji">🔋</div>
-          <strong>2. Store Energy</strong>
-          <span>The <em>Energy Tank</em> (Battery) holds the power safely.</span>
+          <strong>2. Battery Pack</strong>
+          <span>Stores 48 V energy with built-in BMS protection.</span>
         </div>
         <div class="flow-arrow">→</div>
         <div class="flow-step">
           <div class="flow-emoji">🛡️</div>
-          <strong>3. Stay Safe</strong>
-          <span>The <em>Safety Fuse &amp; Switch</em> stop sparks or shorts.</span>
+          <strong>3. Fuse &amp; Switch</strong>
+          <span>Stops shorts and safely disconnects power.</span>
         </div>
         <div class="flow-arrow">→</div>
         <div class="flow-step">
           <div class="flow-emoji">🧠</div>
-          <strong>4. Think</strong>
-          <span>The <em>Little Brain</em> checks your pedals &amp; brakes.</span>
+          <strong>4. Control Board</strong>
+          <span>Reads pedals, buttons, and brake cut-offs.</span>
         </div>
         <div class="flow-arrow">→</div>
         <div class="flow-step">
           <div class="flow-emoji">⚡</div>
-          <strong>5. Push Smoothly</strong>
-          <span>The <em>Muscle Box</em> sends smooth power to the wheel.</span>
+          <strong>5. Motor Controller</strong>
+          <span>Sends smooth, capped power to the motor.</span>
         </div>
         <div class="flow-arrow">→</div>
         <div class="flow-step">
           <div class="flow-emoji">🚲</div>
-          <strong>6. Roll!</strong>
-          <span>The <em>Motor Wheel</em> helps you cruise up hills!</span>
+          <strong>6. Hub Motor Wheel</strong>
+          <span>Assists your pedalling up hills and headwinds.</span>
         </div>
       </div>
     </div>

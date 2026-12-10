@@ -1,0 +1,3 @@
+{
+  "install": "npm --prefix sim ci --no-audit --no-fund && python3 -m pip install --no-input -q -r dashboard/requirements.txt pytest platformio && pio pkg install -d firmware -e native"
+}

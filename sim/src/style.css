@@ -363,6 +363,43 @@ body.mode-sim .site-links a.active {
   color: #0369a1;
 }
 
+.tag-template {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+}
+
+.kits-section {
+  background: var(--light-surface);
+  border: 1px solid var(--light-border);
+  border-radius: 16px;
+  padding: 28px;
+  margin-bottom: 24px;
+}
+
+.kits-section h2 {
+  font-size: 22px;
+  margin-bottom: 16px;
+}
+
+.kits-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+
+@media (max-width: 960px) {
+  .kits-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kit-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+}
+
 .vehicle-card h3 {
   font-size: 16px;
   margin-bottom: 6px;

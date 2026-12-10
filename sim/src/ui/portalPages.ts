@@ -26,62 +26,70 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
     <div class="editorial-wrap">
       <!-- Hero -->
       <section class="hero-card">
-        <div class="hero-eyebrow">OPEN-SOURCE HARDWARE · BANK ON THE CLIMATE INITIATIVE</div>
-        <h1>The Open E-Bike &amp; Solar Conversion Kit</h1>
+        <div class="hero-eyebrow">OPENSOURCEALTERNATIVEENERGY · MIT OPEN PLANS · BUILT IN ANY COUNTRY</div>
+        <h1>Open-Source Alternative Energy Kits — Simple, Affordable, Built Anywhere.</h1>
         <p class="hero-lead">
-          Complete open-source plans, firmware, parametric CAD drawings, BOM, and live MuJoCo physics
-          simulations for turning everyday bicycles and recumbent trikes into clean, self-maintainable
-          solar-assisted micro-mobility.
+          Economically viable, easy-to-build alternative-energy kits designed around generic, locally
+          sourceable parts. The <strong>Open E-Bike Kit</strong> is our first reference example — and our
+          browser 3D simulator is a side test lab so you can verify builds before buying hardware.
         </p>
         <div class="hero-actions">
-          <button class="btn-primary-coral" id="cta-david-trike">☀️ Try David’s Solar Trike in 3D</button>
-          <button class="btn-secondary-dark" id="cta-ebike-v1">🚲 Try 26" Commuter E-Bike</button>
-          <button class="btn-secondary-outline" id="cta-run-qc">✅ Run Quality Control (QC)</button>
+          <button class="btn-primary-coral" id="cta-build-guide">Start Building (E-Bike v1 Guide)</button>
+          <button class="btn-secondary-dark" id="cta-bom">Browse Local Parts &amp; BOM</button>
+          <button class="btn-secondary-outline" id="cta-test-sim">🧪 Test Builds in 3D Sim (Side Lab)</button>
         </div>
         <div class="quick-start-strip">
-          <div class="qs-step" data-nav="sim"><strong>Step 1 · Try &amp; Swap</strong><span>Switch between 3 bikes and swap motors, batteries &amp; solar roofs live in 3D.</span></div>
-          <div class="qs-step" data-nav="components"><strong>Step 2 · Get Parts &amp; CAD</strong><span>View the 22 modular parts and download ready-to-print 3D STLs &amp; blueprints.</span></div>
-          <div class="qs-step" data-nav="firmware"><strong>Step 3 · Flash &amp; Pass QC</strong><span>Generate custom firmware with dropdowns and run our 10 automated safety QC tests.</span></div>
+          <div class="qs-step" data-nav="components"><strong>Step 1 · Source Locally</strong><span>Filter <code>BOM.csv</code> by <code>core</code> and use local equivalents in any country.</span></div>
+          <div class="qs-step" data-nav="build"><strong>Step 2 · Print, Wire &amp; Flash</strong><span>Follow the simple EN / ES / FR build guide with OpenSCAD mounts and ESP32 / Pico 2 code.</span></div>
+          <div class="qs-step" data-nav="qc"><strong>Step 3 · Verify &amp; Test Safely</strong><span>Run automated safety QC checks and test your setup in the optional 3D simulator.</span></div>
         </div>
       </section>
 
-      <!-- Founder Spotlight: David Ligouy & Bank on the Climate -->
-      <section class="founder-band">
-        <div class="founder-copy">
-          <div class="section-kicker">FOUNDER &amp; INSPIRATION</div>
-          <h2>Inspired by David Ligouy &amp; Bank on the Climate</h2>
-          <p>
-            Since 2018, French climate champion and renewable energy engineer <strong>David Ligouy</strong>
-            (<em>Le Mouvement de la Paix</em> · MSc Renewable Energy Technology) has ridden over
-            <strong>43,000 km across 30 countries on 5 continents</strong> aboard his self-built solar-assisted
-            recumbent trikes—from his iconic red canopy solo trike to his 2024 silver tandem solar trike
-            <em>“Ibn Battuta”</em>—championing divestment from fossil fuels and nuclear weapons
-            (<em>“Don’t Bank on the Bomb — Bank on the Climate”</em>).
-          </p>
-          <p>
-            This open-source platform brings David’s vision to life: publishing every circuit, firmware safety
-            cutoff, 3D-printable mount, component source, and defensive prior-art record so communities and
-            workshops worldwide can build, repair, and scale clean solar mobility without vendor lock-in.
-          </p>
-          <div class="founder-links">
-            <a href="https://www.bankontheclimate.com" target="_blank" rel="noopener" class="text-link-coral">Visit bankontheclimate.com ↗</a>
-            <a href="https://github.com/yamesAI/open-ebike-kit" target="_blank" rel="noopener" class="text-link-coral">GitHub Repository ↗</a>
-            <a href="https://velo-solaire.com" target="_blank" rel="noopener" class="text-link-coral">Velo-Solaire Community ↗</a>
-          </div>
-        </div>
-        <div class="founder-vehicles">
-          <div class="vehicle-card">
-            <span class="veh-tag tag-solar">NEW · SOLAR EXPEDITION</span>
+      <!-- Open Kits Catalog -->
+      <section class="kits-section">
+        <div class="section-kicker">OPEN KITS · E-BIKE IS JUST EXAMPLE #1</div>
+        <h2>Start With a Proven Reference Kit — Or Build the Next One</h2>
+        <div class="kits-grid">
+          <article class="vehicle-card">
+            <span class="veh-tag tag-kit">REFERENCE KIT #1 · LIVE</span>
+            <h3>Open E-Bike &amp; Solar Conversion Kit</h3>
+            <p>
+              Turn any standard bicycle into a 250 W pedal-assist e-bike with optional solar charging.
+              48 V geared hub motor, 13S Li-ion pack, VESC FOC controller, ESP32 or Pico 2 brain,
+              fail-safe NC brakes, and PETG mounts.
+            </p>
+            <div class="kit-card-actions">
+              <button class="btn-inline-coral" id="card-guide-bike">Build Guide →</button>
+              <button class="btn-inline-coral" id="card-sim-bike">Test in 3D Sim →</button>
+            </div>
+          </article>
+
+          <article class="vehicle-card">
+            <span class="veh-tag tag-solar">SOLAR EXPEDITION · LIVE</span>
             <h3>David’s Solar Recumbent Trike</h3>
-            <p>3-wheel tadpole recumbent with Ackermann steering, 260 W overhead monocrystalline solar canopy, live sun irradiance physics, and Red Solo / Silver <em>Ibn Battuta</em> liveries.</p>
-            <button class="btn-inline-coral" id="card-sim-trike">Open in MuJoCo Sim →</button>
-          </div>
-          <div class="vehicle-card">
-            <span class="veh-tag tag-kit">v1 REFERENCE BUILD</span>
-            <h3>26" Commuter E-Bike Kit</h3>
-            <p>48 V geared rear hub motor, 13S Li-ion pack (54.6 V), unmodified VESC FOC controller, 8-magnet PAS, NC brake cutoffs, ESP32 / Pico 2 safety brain &amp; Pi Zero 2 W CO₂ logger.</p>
-            <button class="btn-inline-coral" id="card-sim-bike">Open in MuJoCo Sim →</button>
-          </div>
+            <p>
+              3-wheel tadpole recumbent with a 260 W overhead monocrystalline solar canopy, Ackermann
+              steering, and live sun-irradiance physics — inspired by David Ligouy’s 43,000 km across
+              30 countries (<em>Bank on the Climate</em>).
+            </p>
+            <div class="kit-card-actions">
+              <button class="btn-inline-coral" id="card-sim-trike">Test in 3D Sim →</button>
+              <button class="btn-inline-coral" id="card-cad-solar">Solar Clamp CAD →</button>
+            </div>
+          </article>
+
+          <article class="vehicle-card">
+            <span class="veh-tag tag-template">REUSABLE TEMPLATE · OPEN</span>
+            <h3>Build the Next Alternative-Energy Kit</h3>
+            <p>
+              Solar charging stations, off-grid 48 V battery packs, micro-hydro or wind controllers —
+              use <code>KIT-TEMPLATE.md</code> to follow the exact same simple layout, country-adaptable
+              BOM schema, and safety checklists.
+            </p>
+            <div class="kit-card-actions">
+              <a href="https://github.com/yamesAI/open-ebike-kit/blob/main/KIT-TEMPLATE.md" target="_blank" rel="noopener" class="text-link-coral">Open KIT-TEMPLATE.md ↗</a>
+            </div>
+          </article>
         </div>
       </section>
 
@@ -89,28 +97,56 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
       <section class="pillars-grid">
         <article class="pillar-card" data-nav="components">
           <div class="pillar-num">01</div>
-          <h3>Separate Components &amp; BOM</h3>
-          <p>All 22 modular parts from hub motors and VESC FOC controllers to 13S BMS packs, DC ≥ 60 V protection, and Raspberry Pi variants—with transparent verification badges.</p>
-          <span class="pillar-link">Browse Components →</span>
+          <h3>Country-Adaptable BOM</h3>
+          <p>Core vs. optional parts, sourcing tiers, and local equivalents so builders in any country can price and source without vendor lock-in.</p>
+          <span class="pillar-link">Browse Parts &amp; BOM →</span>
         </article>
         <article class="pillar-card" data-nav="cad">
           <div class="pillar-num">02</div>
-          <h3>CAD Drawings &amp; Printable STLs</h3>
-          <p>Customize OpenSCAD parameters in your browser, inspect 3D geometry &amp; 2D ISO millimeter blueprints, and export <code>.scad</code>, <code>.stl</code>, and <code>.svg</code> drawings.</p>
+          <h3>Parametric CAD &amp; Prints</h3>
+          <p>Adjust OpenSCAD parameters in your browser, inspect 3D geometry &amp; 2D ISO millimeter blueprints, and export PETG/ASA-ready STLs.</p>
           <span class="pillar-link">Open CAD Studio →</span>
         </article>
         <article class="pillar-card" data-nav="firmware">
           <div class="pillar-num">03</div>
-          <h3>Firmware &amp; Open-Source Apps</h3>
-          <p>Zero-code <code>config.h</code> builder for ESP32 &amp; Pico 2, browser flashing via ESP Web Tools, plus curated GitHub &amp; Hugging Face CAD/sim apps we build upon.</p>
-          <span class="pillar-link">Configure Firmware &amp; Apps →</span>
+          <h3>Simple Firmware &amp; Apps</h3>
+          <p>Zero-code <code>config.h</code> builder for ESP32 &amp; Pico 2, browser flashing via ESP Web Tools, and open-source companion tools.</p>
+          <span class="pillar-link">Configure Firmware →</span>
         </article>
         <article class="pillar-card" data-nav="qc">
           <div class="pillar-num">04</div>
-          <h3>Quality Control (QC) &amp; IP</h3>
-          <p>Run 10 live automated safety &amp; firmware QC tests, complete the physical Pre-Ride QC Gate, and review MIT/GPL licenses &amp; defensive patent prior-art.</p>
+          <h3>Safety QC &amp; Open IP</h3>
+          <p>Run 10 automated safety &amp; firmware QC tests, follow the physical power-up gate, and review MIT/GPL boundaries &amp; defensive prior art.</p>
           <span class="pillar-link">Open QC Center →</span>
         </article>
+      </section>
+
+      <!-- Community & Inspiration -->
+      <section class="founder-band">
+        <div class="founder-copy">
+          <div class="section-kicker">COMMUNITY &amp; INSPIRATION</div>
+          <h2>Rooted in Real-World Solar Mobility &amp; Open Sharing</h2>
+          <p>
+            Inspired by renewable energy engineer <strong>David Ligouy</strong> (<em>Bank on the Climate</em>),
+            who has ridden over <strong>43,000 km across 30 countries on 5 continents</strong> on self-built
+            solar recumbent trikes, <strong>OpenSourceAlternativeEnergy</strong> publishes every wiring
+            diagram, firmware safety cutoff, printable mount, and local BOM so workshops anywhere can build,
+            repair, and adapt clean energy hardware without proprietary lock-in.
+          </p>
+          <div class="founder-links">
+            <a href="https://github.com/yamesAI/open-ebike-kit" target="_blank" rel="noopener" class="text-link-coral">GitHub Repository ↗</a>
+            <a href="https://www.bankontheclimate.com" target="_blank" rel="noopener" class="text-link-coral">bankontheclimate.com ↗</a>
+            <a href="https://velo-solaire.com" target="_blank" rel="noopener" class="text-link-coral">Velo-Solaire Community ↗</a>
+          </div>
+        </div>
+        <div class="founder-vehicles">
+          <div class="vehicle-card">
+            <span class="veh-tag tag-kit">SIDE PROJECT · TEST LAB</span>
+            <h3>3D MuJoCo Build Simulator</h3>
+            <p>Want to test how a 250 W vs. 750 W motor, different battery voltage, or solar roof handles steep hills before buying parts? Launch the interactive 3D simulator anytime.</p>
+            <button class="btn-inline-coral" id="card-open-lab">Launch 3D Test Lab →</button>
+          </div>
+        </div>
       </section>
 
       <div class="notice-strip">
@@ -119,11 +155,14 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
     </div>
   `;
 
-  root.querySelector('#cta-david-trike')?.addEventListener('click', () => nav.openSim('david_solar_trike', 'solo_red'));
-  root.querySelector('#card-sim-trike')?.addEventListener('click', () => nav.openSim('david_solar_trike', 'solo_red'));
-  root.querySelector('#cta-ebike-v1')?.addEventListener('click', () => nav.openSim('ebike_v1'));
+  root.querySelector('#cta-build-guide')?.addEventListener('click', () => nav.navigate('build'));
+  root.querySelector('#cta-bom')?.addEventListener('click', () => nav.navigate('components'));
+  root.querySelector('#cta-test-sim')?.addEventListener('click', () => nav.openSim('ebike_v1'));
+  root.querySelector('#card-guide-bike')?.addEventListener('click', () => nav.navigate('build'));
   root.querySelector('#card-sim-bike')?.addEventListener('click', () => nav.openSim('ebike_v1'));
-  root.querySelector('#cta-run-qc')?.addEventListener('click', () => nav.navigate('qc'));
+  root.querySelector('#card-sim-trike')?.addEventListener('click', () => nav.openSim('david_solar_trike', 'solo_red'));
+  root.querySelector('#card-cad-solar')?.addEventListener('click', () => nav.openCad('solar_canopy_clamp'));
+  root.querySelector('#card-open-lab')?.addEventListener('click', () => nav.openSim('ebike_v1'));
   root.querySelectorAll<HTMLElement>('.pillar-card, .qs-step').forEach((card) => {
     card.addEventListener('click', () => nav.navigate(card.dataset.nav!));
   });

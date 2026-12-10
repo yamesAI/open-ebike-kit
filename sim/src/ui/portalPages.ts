@@ -34,9 +34,10 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
           browser 3D simulator is a side test lab so you can verify builds before buying hardware.
         </p>
         <div class="hero-actions">
-          <button class="btn-primary-coral" id="cta-build-guide">Start Building (E-Bike v1 Guide)</button>
-          <button class="btn-secondary-dark" id="cta-bom">Browse Local Parts &amp; BOM</button>
-          <button class="btn-secondary-outline" id="cta-test-sim">🧪 Test Builds in 3D Sim (Side Lab)</button>
+          <button class="btn-primary-coral" id="cta-cad-builder">Build Piece-by-Piece in CAD (Pedals → Solar)</button>
+          <button class="btn-secondary-dark" id="cta-build-guide">Read Build Guide (EN/ES/FR)</button>
+          <button class="btn-secondary-outline" id="cta-bom">Browse Local Parts &amp; BOM</button>
+          <button class="btn-secondary-outline" id="cta-test-sim">🧪 Test Builds in 3D Sim</button>
         </div>
         <div class="quick-start-strip">
           <div class="qs-step" data-nav="components"><strong>Step 1 · Source Locally</strong><span>Filter <code>BOM.csv</code> by <code>core</code> and use local equivalents in any country.</span></div>
@@ -155,6 +156,7 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
     </div>
   `;
 
+  root.querySelector('#cta-cad-builder')?.addEventListener('click', () => nav.openCad());
   root.querySelector('#cta-build-guide')?.addEventListener('click', () => nav.navigate('build'));
   root.querySelector('#cta-bom')?.addEventListener('click', () => nav.navigate('components'));
   root.querySelector('#cta-test-sim')?.addEventListener('click', () => nav.openSim('ebike_v1'));

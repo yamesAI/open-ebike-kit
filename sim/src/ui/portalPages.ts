@@ -54,20 +54,48 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
 
       <!-- Open Kits Catalog -->
       <section class="kits-section">
-        <div class="section-kicker">OPEN KITS · E-BIKE IS JUST EXAMPLE #1</div>
-        <h2>Start With a Proven Reference Kit — Or Build the Next One</h2>
+        <div class="section-kicker">ALL 3 LIVE OPEN KITS · UNIFIED HUB AVAILABLE</div>
+        <h2>Start With a Live Reference Kit — Or Visit the All-Kits Landing Page</h2>
         <div class="kits-grid">
           <article class="vehicle-card">
-            <span class="veh-tag tag-kit">REFERENCE KIT #1 · LIVE</span>
+            <span class="veh-tag tag-kit">KIT #1 · LIVE (48 V)</span>
             <h3>Open E-Bike &amp; Solar Conversion Kit</h3>
             <p>
               Turn any standard bicycle into a 250 W pedal-assist e-bike with optional solar charging.
-              48 V geared hub motor, 13S Li-ion pack, VESC FOC controller, ESP32 or Pico 2 brain,
+              48 V geared hub motor, sealed BMS pack, VESC FOC controller, ESP32 or Pico 2 brain,
               fail-safe NC brakes, and PETG mounts.
             </p>
             <div class="kit-card-actions">
               <button class="btn-inline-coral" id="card-guide-bike">Build Guide →</button>
               <button class="btn-inline-coral" id="card-sim-bike">Test in 3D Sim →</button>
+            </div>
+          </article>
+
+          <article class="vehicle-card">
+            <span class="veh-tag tag-solar">KIT #2 · LIVE (THERMAL PCM)</span>
+            <h3>Open Solar Cold Room Kit</h3>
+            <p>
+              Preserve 1–5 tons of farm produce off-grid using a low-cost salt-water ice-jug thermal
+              battery instead of huge lithium packs. Includes 24h/48h thermal simulator, visual
+              posters, and printable Shopkeeper Cards.
+            </p>
+            <div class="kit-card-actions">
+              <a href="https://open-solar-coldroom-kit.yamesai.workers.dev/" target="_blank" rel="noopener" class="text-link-coral">Open Cold Room Sim ↗</a>
+              <a href="https://github.com/yamesAI/open-solar-coldroom-kit" target="_blank" rel="noopener" class="text-link-coral">GitHub ↗</a>
+            </div>
+          </article>
+
+          <article class="vehicle-card">
+            <span class="veh-tag tag-template">KIT #3 · LIVE (12 V EASIEST)</span>
+            <h3>Open Permaculture &amp; Biodiversity Hub</h3>
+            <p>
+              Safe 12 V solar soil moisture sensing, fail-safe drip irrigation valve, and privacy-safe
+              bird &amp; pollinator acoustic biodiversity monitoring (SDG 2, 6, 13, 15). Great first
+              build for total beginners.
+            </p>
+            <div class="kit-card-actions">
+              <a href="https://open-permaculture-biohub-kit.yamesai.workers.dev/" target="_blank" rel="noopener" class="text-link-coral">Open BioHub Sim ↗</a>
+              <a href="https://github.com/yamesAI/open-permaculture-biohub-kit" target="_blank" rel="noopener" class="text-link-coral">GitHub ↗</a>
             </div>
           </article>
 
@@ -82,19 +110,7 @@ export function renderHomePage(root: HTMLElement, nav: PortalNavCallbacks): void
             <div class="kit-card-actions">
               <button class="btn-inline-coral" id="card-sim-trike">Test in 3D Sim →</button>
               <button class="btn-inline-coral" id="card-cad-solar">Solar Clamp CAD →</button>
-            </div>
-          </article>
-
-          <article class="vehicle-card">
-            <span class="veh-tag tag-template">REUSABLE TEMPLATE · OPEN</span>
-            <h3>Build the Next Alternative-Energy Kit</h3>
-            <p>
-              Solar charging stations, off-grid 48 V battery packs, micro-hydro or wind controllers —
-              use <code>KIT-TEMPLATE.md</code> to follow the exact same simple layout, country-adaptable
-              BOM schema, and safety checklists.
-            </p>
-            <div class="kit-card-actions">
-              <a href="https://github.com/yamesAI/open-ebike-kit/blob/main/KIT-TEMPLATE.md" target="_blank" rel="noopener" class="text-link-coral">Open KIT-TEMPLATE.md ↗</a>
+              <a href="https://open-alternative-energy.yamesai.workers.dev/" target="_blank" rel="noopener" class="text-link-coral">All-Kits Hub ↗</a>
             </div>
           </article>
         </div>

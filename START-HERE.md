@@ -21,6 +21,8 @@ This guide turns a regular pedal bicycle into an electric-assist bike using part
 
 ## What Are the 5 Main Pieces? (Plain-English Picture)
 
+![48V Electric Bicycle Conversion Kit — Beginner Overview of the 5 Main Pieces](docs/images/ebike-5-pieces-overview.jpg)
+
 Think of an electric bike like a simple team of 5 helpers:
 
 1. **The Muscle (Motor Wheel):** A regular bike rear wheel with a quiet electric motor built inside the center hub.
@@ -28,6 +30,12 @@ Think of an electric bike like a simple team of 5 helpers:
 3. **The Safety Weak-Link (Main Fuse + Switch):** A cheap safety fuse on the red power wire—if wires ever touch by mistake, it breaks instantly so nothing catches fire.
 4. **The Gas Pedal Helper (Speed Controller):** Takes power from the battery and feeds smooth power to the motor wheel.
 5. **The Tiny Brain + Screen (\$5 Computer Board):** Watches your pedals and brake levers. It only lets the motor help when you pedal, and cuts power the instant you squeeze a brake!
+
+---
+
+## Step-by-Step Visual Cheat Sheet (Print or Save to Phone)
+
+![48V DIY E-Bike Conversion Kit — 4-Step Beginner Safety & Assembly Guide](docs/images/ebike-step-by-step-guide.jpg)
 
 ---
 

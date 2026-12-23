@@ -8,6 +8,8 @@ This repository is our first reference kit: open plans (MIT license, see [LICENS
 
 ---
 
+![48V Electric Bicycle Conversion Kit — Open-Source Beginner Overview](docs/images/ebike-5-pieces-overview.jpg)
+
 ## Start Here (5-Minute Overview)
 
 1. **New to electronics or hardware?** Start with **[START-HERE.md](START-HERE.md)** (zero-jargon guide with household tools, 🟢/🟡/🔴 skill badges, and a 30-second phone photo safety check).

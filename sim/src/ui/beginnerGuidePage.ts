@@ -234,11 +234,32 @@ export function renderBeginnerGuidePage(root: HTMLElement, nav: PortalNavCallbac
         These free open-source plans are <strong>not certified</strong>. Have a local bike mechanic or qualified technician inspect your brakes, battery, and 48&nbsp;V wiring before riding on public roads. Never build a raw lithium battery pack from loose cells at home—buy a sealed pack with a built-in BMS safety board.
       </div>
 
-      <!-- Plain-English 5 Main Pieces -->
-      <section class="doc-section no-print">
-        <h2>1. The 5 Main Pieces (Zero Jargon)</h2>
-        <p class="section-desc">Think of an electric bike like a simple team of 5 helpers—nothing mysterious:</p>
-        <div class="ebike-5-grid">
+      <!-- Plain-English 5 Main Pieces + Visual Instruction Posters -->
+      <section class="doc-section">
+        <h2>1. Visual Instruction Posters &amp; The 5 Main Pieces</h2>
+        <p class="section-desc">Tap any poster to open full-size or save to your phone—designed like an IKEA/iFixit sheet so you can see every wire before touching a tool:</p>
+
+        <div class="ebike-poster-grid">
+          <figure class="ebike-poster-card">
+            <a href="./images/ebike-5-pieces-overview.jpg" target="_blank" rel="noopener" title="Open full-size overview graphic">
+              <img src="./images/ebike-5-pieces-overview.jpg" alt="48V Electric Bicycle Conversion Kit beginner overview showing 5 numbered pieces: Motor Wheel, 48V Sealed Battery, 60V+ DC Fuse and Switch, Speed Controller, and Handlebar Brain with Brake Cut-Off and Pedal Magnet" loading="lazy" decoding="async" />
+            </a>
+            <figcaption>
+              <strong>Diagram A · How the 5 Main Pieces Connect</strong> — Color-coded RED (+) &amp; BLACK (−) overview. <a href="./images/ebike-5-pieces-overview.jpg" target="_blank" rel="noopener" class="no-print">Open Full Size ↗</a>
+            </figcaption>
+          </figure>
+
+          <figure class="ebike-poster-card">
+            <a href="./images/ebike-step-by-step-guide.jpg" target="_blank" rel="noopener" title="Open full-size 4-step assembly sheet">
+              <img src="./images/ebike-step-by-step-guide.jpg" alt="4-step beginner e-bike safety and assembly sheet: 1. 10-Min First Win over USB, 2. Fit Rear Wheel and 1-2mm Pedal Magnet Gap, 3. Wire With Battery Unplugged and 60V+ Fuse on Red Wire, 4. Safe Wheel-Off-Ground Brake Cut-Off Test" loading="lazy" decoding="async" />
+            </a>
+            <figcaption>
+              <strong>Diagram B · 4-Step Safe Assembly Cheat Sheet</strong> — Print or save to your phone before wiring. <a href="./images/ebike-step-by-step-guide.jpg" target="_blank" rel="noopener" class="no-print">Open Full Size ↗</a>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="ebike-5-grid no-print">
           <div class="ebike-5-item">
             <span class="ebike-5-num">1</span>
             <strong>The Muscle (Motor Wheel)</strong>

@@ -2748,6 +2748,45 @@ body.mode-sim .nav-sub-link {
   margin-bottom: 24px;
 }
 
+.ebike-poster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.ebike-poster-card {
+  margin: 0;
+  background: var(--light-surface);
+  border: 1px solid var(--light-border);
+  border-radius: 14px;
+  overflow: hidden;
+  break-inside: avoid;
+}
+
+.ebike-poster-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: #ffffff;
+}
+
+.ebike-poster-card figcaption {
+  padding: 10px 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--light-muted);
+  border-top: 1px solid var(--light-border);
+}
+
+.ebike-poster-card figcaption a {
+  color: var(--coral);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 .ebike-5-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));

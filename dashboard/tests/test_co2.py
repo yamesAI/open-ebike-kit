@@ -33,3 +33,22 @@ def test_ride_ignores_gaps_and_regen():
     assert r.km == 0
     r.add(61_000, -20, 48, -2)         # reverse speed counts, negative current does not
     assert r.km > 0 and r.wh == 0
+
+
+def test_sdg_summary():
+    r = Ride(grid_share=0.0, displaced_share=0.8)
+    r.km = 10.0
+    r.wh = 120.0
+    summary = r.sdg_summary(
+        period_start_utc="2026-12-23T08:00:00Z",
+        period_end_utc="2026-12-23T08:30:00Z",
+    )
+    assert summary["schema_version"] == "sdg-impact-v1"
+    assert summary["kit_id"] == "open-ebike-kit"
+    assert "13.2" in summary["sdg_targets"]
+    assert summary["measured"]["distance_km"] == 10.0
+    assert summary["measured"]["energy_pack_wh"] == 120.0
+    assert summary["measured"]["energy_solar_wh"] is None
+    assert summary["estimates"]["co2e_avoided_g"] == pytest.approx(10.0 * 0.8 * CAR_G_PER_KM, abs=0.2)
+    assert summary["assumptions"]["verified"] is False
+

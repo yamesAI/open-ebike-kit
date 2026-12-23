@@ -38,11 +38,12 @@ This repository is our first reference kit: open plans (MIT license, see [LICENS
 |---|---|
 | [SAFETY.md](SAFETY.md) | Hazards and open safety/legal items ([ES](SAFETY.es.md) · [FR](SAFETY.fr.md)) |
 | [BUILD-GUIDE.md](BUILD-GUIDE.md) | Step-by-step build & power-up guide ([ES](BUILD-GUIDE.es.md) · [FR](BUILD-GUIDE.fr.md)) |
-| [BOM.csv](BOM.csv) | Country-adaptable parts list (core vs. optional, sourcing tier, local equivalents, reference prices) |
-| [KIT-TEMPLATE.md](KIT-TEMPLATE.md) | Reusable template for creating new open alternative-energy kits |
+| [BOM.csv](BOM.csv) | Country-adaptable parts list (core vs. optional, sourcing tier, local equivalents, circularity/repair/EoL notes) |
+| [KIT-TEMPLATE.md](KIT-TEMPLATE.md) | Reusable template for creating new open alternative-energy kits (with SDG impact & circularity schema) |
 | [docs/WIRING.md](docs/WIRING.md) | Wiring diagram (Mermaid) for ESP32 and Raspberry Pi variants |
 | [docs/VESC-CONFIG.md](docs/VESC-CONFIG.md) | VESC Tool settings (verify on hardware) |
-| [docs/TELEMETRY.md](docs/TELEMETRY.md) | Telemetry line protocol and CO2 estimate method |
+| [docs/TELEMETRY.md](docs/TELEMETRY.md) | Telemetry line protocol, CO2 estimate method, and `sdg-impact-v1` summary schema |
+| [docs/SDG-IMPACT.md](docs/SDG-IMPACT.md) | UN SDG sub-target mapping, DNSH lifecycle audit, and affordability check |
 | [firmware/](firmware/) | ESP32 / Pico 2 firmware (PlatformIO, Arduino) + native unit tests |
 | [dashboard/](dashboard/) | Optional Pi Zero 2 W dashboard (Python) + pytest |
 | [cad/](cad/) | Parametric OpenSCAD mounts (display, controller box, PAS bracket, Pi Zero case, solar clamp) |

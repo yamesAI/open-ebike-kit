@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """CO2-saved ESTIMATE. Method and sources: docs/TELEMETRY.md. Not a measured or certified figure."""
 from dataclasses import dataclass, field
-from typing import Optional
+from typing import Any, Dict, Optional
 
 # US EPA: "The average passenger vehicle emits about 400 grams of CO2 per mile" (tailpipe).
 # https://www.epa.gov/greenvehicles/greenhouse-gas-emissions-typical-passenger-vehicle (loaded 2026-12-07)
@@ -10,6 +10,8 @@ CAR_G_PER_KM = 400 / 1.609344  # ~248.5 g/km
 # (2026 COA period, through 30 June 2026; re-check the 2025 factor after that date).
 # https://www.gob.mx/cms/uploads/attachment/file/1081506/aviso_factor_de_emision_electrico_coa_2026.pdf (loaded 2026-12-07)
 GRID_G_PER_WH = 0.444
+SDG_SCHEMA_VERSION = "sdg-impact-v1"
+SDG_TARGETS = ("7.2", "7.3", "11.2", "12.5", "13.2")
 
 
 def estimate_saved_g(km: float, grid_wh: float, car_g_per_km: float = CAR_G_PER_KM,
@@ -38,3 +40,35 @@ class Ride:
 
     def co2_saved_g(self) -> float:
         return estimate_saved_g(self.km, self.wh * self.grid_share, displaced_share=self.displaced_share)
+
+    def sdg_summary(
+        self,
+        period_start_utc: Optional[str] = None,
+        period_end_utc: Optional[str] = None,
+        kit_id: str = "open-ebike-kit",
+        energy_solar_wh: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Export an unverified sdg-impact-v1 summary (docs/TELEMETRY.md)."""
+        return {
+            "schema_version": SDG_SCHEMA_VERSION,
+            "kit_id": kit_id,
+            "period_start_utc": period_start_utc,
+            "period_end_utc": period_end_utc,
+            "sdg_targets": list(SDG_TARGETS),
+            "measured": {
+                "distance_km": round(self.km, 4),
+                "energy_pack_wh": round(self.wh, 2),
+                "energy_solar_wh": None if energy_solar_wh is None else round(energy_solar_wh, 2),
+            },
+            "estimates": {
+                "co2e_avoided_g": round(self.co2_saved_g(), 1),
+            },
+            "assumptions": {
+                "grid_share": self.grid_share,
+                "displaced_share": self.displaced_share,
+                "car_g_per_km": round(CAR_G_PER_KM, 2),
+                "grid_g_per_wh": GRID_G_PER_WH,
+                "methodology_ref": "docs/TELEMETRY.md",
+                "verified": False,
+            },
+        }

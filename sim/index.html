@@ -3,7 +3,101 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>OpenSourceAlternativeEnergy · Simple Open Kits Built Anywhere</title>
+    <title>Open E-Bike Conversion Kit &amp; 3D Simulator | Open-Source 48V</title>
+    <meta
+      name="description"
+      content="Open-source 48V e-bike conversion kit plans with optional solar charging, country-adaptable BOM, ESP32/Pico 2 firmware, and a free 3D MuJoCo simulator."
+    />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://open-ebike-kit.yamesai.workers.dev/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Open E-Bike Conversion Kit &amp; 3D Simulator | Open-Source 48V" />
+    <meta
+      property="og:description"
+      content="Build a repairable 48V electric bike conversion kit in any country using locally sourced parts, VESC controller, optional solar MPPT, and open MIT plans."
+    />
+    <meta property="og:url" content="https://open-ebike-kit.yamesai.workers.dev/" />
+    <meta property="og:site_name" content="OpenSourceAlternativeEnergy" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Open E-Bike Conversion Kit &amp; 3D Simulator" />
+    <meta
+      name="twitter:description"
+      content="Open-source 48V e-bike conversion kit plans, local-equivalent BOM, safety checklist, and live 3D physics simulator."
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "Open E-Bike Kit 3D Physics Simulator",
+            "applicationCategory": "UtilitiesApplication",
+            "operatingSystem": "Web Browser",
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            },
+            "url": "https://open-ebike-kit.yamesai.workers.dev/",
+            "description": "Free browser-based 3D MuJoCo physics simulator for testing 48V e-bike hub motors, batteries, solar charging, and open-source firmware limits before buying hardware."
+          },
+          {
+            "@type": "TechArticle",
+            "headline": "Open-Source 48V E-Bike Conversion Kit Plans (Build Anywhere)",
+            "description": "MIT-licensed plans, country-adaptable Bill of Materials, ESP32/RP2350 firmware, wiring diagram, and safety checklist for converting a standard bicycle into a solar-ready e-bike.",
+            "author": {
+              "@type": "Organization",
+              "name": "OpenSourceAlternativeEnergy",
+              "url": "https://github.com/yamesAI/open-ebike-kit"
+            },
+            "dateModified": "2026-12-23",
+            "inLanguage": "en",
+            "mainEntityOfPage": {
+              "@type": "WebPage",
+              "@id": "https://open-ebike-kit.yamesai.workers.dev/"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "What is the Open E-Bike Kit?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Open E-Bike Kit is a free, MIT-licensed set of open-source plans for converting a standard pedal bicycle into a 48V electric-assist bike—with optional solar charging—using generic, locally sourceable parts in any country. No physical kit is sold."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Are DIY e-bike conversion kits safe and legal?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Safety depends on using a documented smart BMS battery pack, a DC-rated fuse (>= 60 V), normally-closed brake cut-off levers, and a structurally sound frame. Legality varies by country (for example, 250 W / 25 km/h EPAC limits in the EU/UK/Australia vs. Class 1–3 rules in the US). These open plans are not certified and require a qualified safety and local regulatory review before riding."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Can you solar charge a 48V e-bike conversion kit?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Yes. The optional solar module pairs a programmable boost MPPT charge controller (set to 54.6 V CV for a 13S Li-ion pack, or matched to a 15S/16S LiFePO4 BMS limit) with a default-off 60 V+ DC charge-enable relay so the motor stays locked while charging."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Why build an open-source e-bike conversion kit instead of buying a factory e-bike?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Converting an existing bicycle avoids proprietary battery/controller lock-in, lowers cost and embodied carbon by reusing your frame, and lets any local workshop repair or swap standard parts such as the VESC controller, ESP32/RP2350 logic board, or 48V hub motor."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -37,8 +131,80 @@
       </div>
     </nav>
 
-    <!-- Editorial / CAD / Firmware / QC Page Container -->
-    <main id="page-content" class="page-content"></main>
+    <!-- Editorial / CAD / Firmware / QC Page Container (pre-populated for crawlability; hydrated by main.ts) -->
+    <main id="page-content" class="page-content">
+      <article class="seo-static-fallback" style="max-width: 960px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.6;">
+        <h1>Open-Source 48V E-Bike Conversion Kit &amp; 3D Physics Simulator</h1>
+        <p>
+          <strong>Open E-Bike Kit (v1)</strong> provides free, MIT-licensed engineering plans for converting a standard pedal bicycle into a repairable 48&nbsp;V electric-assist bike—with optional direct-DC solar charging—using locally sourceable parts in any country. Plans are open-source only (not certified; read <code>SAFETY.md</code> before building).
+        </p>
+
+        <h2>Core 48V Reference Specifications</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Subsystem</th>
+              <th>Core Specification</th>
+              <th>Repairability &amp; Local Sourcing</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Hub Motor</td>
+              <td>48 V, 250 W class geared rear hub (26&quot;/27.5&quot;/700c)</td>
+              <td>Standard regional e-bike wheel + NC brake cut-off levers</td>
+            </tr>
+            <tr>
+              <td>Motor Controller</td>
+              <td>Unmodified VESC-class FOC controller (&gt;= 60 V rated, UART)</td>
+              <td>Open firmware; standard XT60/phase connectors</td>
+            </tr>
+            <tr>
+              <td>Battery Pack</td>
+              <td>13S Li-ion (54.6 V full) or 15S/16S LiFePO4 with smart BMS</td>
+              <td>Local battery builder; documented BMS limits &amp; &gt;= 60 V DC fuse</td>
+            </tr>
+            <tr>
+              <td>Open Logic Board</td>
+              <td>ESP32 or Raspberry Pi Pico 2 (RP2350), MIT firmware</td>
+              <td>Socketed 3.3 V MCU with cadence PAS, NC brake cut-off, watchdog</td>
+            </tr>
+            <tr>
+              <td>Optional Add-Ons</td>
+              <td>Boost MPPT solar charger + Pi Zero 2 W telemetry dashboard</td>
+              <td>Safety cut-offs never depend on Linux or dashboard software</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h2>Frequently Asked Questions</h2>
+
+        <h3>What is the Open E-Bike Kit?</h3>
+        <p>
+          Open E-Bike Kit is a free, MIT-licensed set of open-source plans for converting a standard pedal bicycle into a 48V electric-assist bike—with optional solar charging—using generic, locally sourceable parts in any country. No physical kit is sold.
+        </p>
+
+        <h3>Are DIY e-bike conversion kits safe and legal?</h3>
+        <p>
+          Safety depends on using a documented smart BMS battery pack, a DC-rated fuse (&gt;= 60 V), normally-closed brake cut-off levers, and a structurally sound frame. Legality varies by country (for example, 250 W / 25 km/h EPAC limits in the EU/UK/Australia vs. Class 1–3 rules in the US). These open plans are not certified and require a qualified safety and local regulatory review before riding.
+        </p>
+
+        <h3>Can you solar charge a 48V e-bike conversion kit?</h3>
+        <p>
+          Yes. The optional solar module pairs a programmable boost MPPT charge controller (set to 54.6 V CV for a 13S Li-ion pack, or matched to a 15S/16S LiFePO4 BMS limit) with a default-off 60 V+ DC charge-enable relay so the motor stays locked while charging.
+        </p>
+
+        <h3>Why build an open-source e-bike conversion kit instead of buying a factory e-bike?</h3>
+        <p>
+          Converting an existing bicycle avoids proprietary battery/controller lock-in, lowers cost and embodied carbon by reusing your frame, and lets any local workshop repair or swap standard parts such as the VESC controller, ESP32/RP2350 logic board, or 48V hub motor.
+        </p>
+
+        <p>
+          Source repository, multilingual guides (EN / ES / FR), country-adaptable <code>BOM.csv</code>, and UN SDG impact documentation:
+          <a href="https://github.com/yamesAI/open-ebike-kit">github.com/yamesAI/open-ebike-kit</a>.
+        </p>
+      </article>
+    </main>
 
     <!-- Full-Screen 3D MuJoCo Simulator Shell -->
     <div id="sim-shell" class="sim-shell hidden">

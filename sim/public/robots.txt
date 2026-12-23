@@ -1,0 +1,17 @@
+User-agent: *
+Allow: /
+
+# Search & Live AI Citation Crawlers
+User-agent: Googlebot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+Sitemap: https://open-ebike-kit.yamesai.workers.dev/sitemap.xml

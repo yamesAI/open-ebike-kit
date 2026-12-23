@@ -1,0 +1,15 @@
+# Open E-Bike Kit (OpenSourceAlternativeEnergy)
+
+> Open-source, MIT-licensed plans for converting a standard pedal bicycle into a repairable 48 V electric-assist bike—with optional direct-DC solar charging—using locally sourceable parts in any country. Open plans only; not certified; nothing is sold.
+
+## Live Tools
+- [3D Physics Simulator & Portal](https://open-ebike-kit.yamesai.workers.dev/): Interactive MuJoCo WebAssembly simulator for testing 48 V hub motors, battery packs, solar panels, hill grades, and open-source safety faults before buying hardware.
+
+## Core Documentation (GitHub)
+- [README & 5-Minute Overview](https://github.com/yamesAI/open-ebike-kit/blob/main/README.md): Architecture summary, repo map, and test commands.
+- [Safety Notice (EN)](https://github.com/yamesAI/open-ebike-kit/blob/main/SAFETY.md): Electrical, battery fire, mechanical, and regulatory hazards (also available in ES and FR).
+- [Build Guide (EN)](https://github.com/yamesAI/open-ebike-kit/blob/main/BUILD-GUIDE.md): Step-by-step assembly and wheel-off-the-ground power-up checklist (also available in ES and FR).
+- [Country-Adaptable BOM (CSV)](https://github.com/yamesAI/open-ebike-kit/blob/main/BOM.csv): Core vs. optional parts list with local equivalents, repairability notes, salvage sources, and end-of-life disposal.
+- [UN SDG Impact & Lifecycle Audit](https://github.com/yamesAI/open-ebike-kit/blob/main/docs/SDG-IMPACT.md): Specific UN SDG sub-target mapping (SDGs 7, 9, 11, 12, 13, 17) and Do No Significant Harm audit.
+- [Telemetry Protocol & SDG Schema](https://github.com/yamesAI/open-ebike-kit/blob/main/docs/TELEMETRY.md): `$EBK,1` UART specification, CO2-saved estimate formula, and `sdg-impact-v1` JSON schema.
+- [Open Kit Template](https://github.com/yamesAI/open-ebike-kit/blob/main/KIT-TEMPLATE.md): Reusable template for building open alternative-energy, off-grid, permaculture, and biodiversity kits in any country.

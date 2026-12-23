@@ -47,3 +47,40 @@ saved_g = km x displaced_share x car_g_per_km  -  Wh_used x grid_share x grid_g_
 Limits: the car factor is a US average, not a Mexican one; manufacturing, battery and food
 energy are ignored; Wh is pack energy (pack V x battery A), not wall energy (charger losses ignored).
 Distance comes from VESC speed, so it is only as good as the pole-pair, gear and wheel settings.
+
+---
+
+## Open SDG Impact Telemetry Summary Schema (`sdg-impact-v1`)
+
+To support cross-kit SDG reporting (see [KIT-TEMPLATE.md](../KIT-TEMPLATE.md) and [SDG-IMPACT.md](SDG-IMPACT.md)) without changing the `$EBK,1` microcontroller UART wire protocol, the optional dashboard exposes a portable JSON summary via [`Ride.sdg_summary()`](../dashboard/co2.py):
+
+```json
+{
+  "schema_version": "sdg-impact-v1",
+  "kit_id": "open-ebike-kit",
+  "period_start_utc": "2026-12-23T08:00:00Z",
+  "period_end_utc": "2026-12-23T09:00:00Z",
+  "sdg_targets": ["7.2", "7.3", "11.2", "12.5", "13.2"],
+  "measured": {
+    "distance_km": 20.0,
+    "energy_pack_wh": 192.0,
+    "energy_solar_wh": null
+  },
+  "estimates": {
+    "co2e_avoided_g": 4885.7
+  },
+  "assumptions": {
+    "grid_share": 1.0,
+    "displaced_share": 1.0,
+    "car_g_per_km": 248.55,
+    "grid_g_per_wh": 0.444,
+    "methodology_ref": "docs/TELEMETRY.md",
+    "verified": false
+  }
+}
+```
+
+- `measured` contains only values directly integrated from telemetry (`distance_km`, `energy_pack_wh`, and `energy_solar_wh` when a solar current sensor is fitted; otherwise `null`).
+- `estimates` contains modeled values (`co2e_avoided_g`, which can be negative if `displaced_share` is low and `grid_share` is high).
+- `assumptions.verified` MUST remain `false` unless an independent audit verifies the local emission factors and displaced-trip baseline.
+

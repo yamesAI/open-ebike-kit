@@ -26,7 +26,9 @@ This template defines the standard structure for creating **open-source, economi
 ├── BOM.csv                # Country-adaptable parts list (schema below)
 ├── docs/
 │   ├── WIRING.md          # Mermaid wiring diagram + pinout table
-│   └── TELEMETRY.md       # Optional: data/protocol spec & CO2/energy calculation method
+│   ├── TELEMETRY.md       # Optional: data/protocol spec, CO2/energy method & SDG telemetry schema
+│   ├── SDG-IMPACT.md      # UN SDG sub-target mapping, lifecycle/DNSH audit & local affordability check
+│   └── COOP-WORKSHOP.md   # Optional: local assembly, repair & cooperative workshop blueprint
 ├── firmware/              # Microcontroller code (PlatformIO) + native PC unit tests
 ├── cad/                   # Parametric OpenSCAD (.scad) files (PETG/ASA printable)
 ├── dashboard/             # Optional: companion display/logger + automated tests
@@ -37,7 +39,7 @@ This template defines the standard structure for creating **open-source, economi
 
 ## 3. Standard `BOM.csv` Schema
 
-Every kit's `BOM.csv` should include these columns so builders in any country can filter and source locally:
+Every kit's `BOM.csv` should include these columns so builders in any country can filter, source locally, repair, and recycle parts responsibly:
 
 | Column | Purpose | Allowed / Example Values |
 |---|---|---|
@@ -53,27 +55,68 @@ Every kit's `BOM.csv` should include these columns so builders in any country ca
 | `price` | Observed reference price (not a quote) | Number or blank |
 | `currency` | ISO currency code | `MXN`, `USD`, `EUR`, `BRL`, ... |
 | `notes` | Safety caveats, verification status, sizing rules | Always mark unverified claims as `UNVERIFIED` |
+| `repairability_note` | How to diagnose, service, or swap with basic tools (`SDG 12.5`) | `Replace blown cartridge fuse with identical DC rating; check inline crimp tightness` |
+| `salvage_source` | Local reuse/e-waste/scrap harvesting option (`SDG 12.2`) | `Salvage from decommissioned solar combiner box or EV inverter (verify rating)` |
+| `eol_disposal` | Safe end-of-life reuse, recycling, or disposal pathway (`SDG 12.4/12.5`) | `Recycle metal end-caps/copper holder as e-waste; reuse holder on future builds` |
 
 ---
 
-## 4. Minimum Viable Kit Checklist (v1)
+## 4. Open SDG Telemetry Schema (`sdg-impact-v1`)
+
+Kits that include logging or dashboards should document how operational telemetry maps to verifiable **UN SDG impact estimates** in `docs/TELEMETRY.md` and `docs/SDG-IMPACT.md`.
+
+All exported summaries should follow a portable JSON structure (`sdg-impact-v1`), keeping measured quantities strictly separated from estimated/assumed impacts:
+
+```json
+{
+  "schema_version": "sdg-impact-v1",
+  "kit_id": "<repo-slug>",
+  "period_start_utc": "2026-12-23T00:00:00Z",
+  "period_end_utc": "2026-12-23T01:00:00Z",
+  "sdg_targets": ["7.2", "11.2", "13.2"],
+  "measured": {
+    "distance_km": 12.4,
+    "energy_pack_wh": 118.5,
+    "energy_solar_wh": null
+  },
+  "estimates": {
+    "co2e_avoided_g": 3029.4,
+    "water_saved_l": null,
+    "food_loss_avoided_kg": null,
+    "biodiversity_records": null
+  },
+  "assumptions": {
+    "methodology_ref": "docs/TELEMETRY.md",
+    "verified": false
+  }
+}
+```
+
+- **Honesty rule:** Never present modeled estimates (`co2e_avoided_g`, `water_saved_l`, `food_loss_avoided_kg`) as certified carbon or impact credits. Always include `verified: false` unless independently audited, and record every emission/baseline factor with its source URL and retrieval date.
+
+---
+
+## 5. Minimum Viable Kit Checklist (v1)
 
 Before publishing a new alternative-energy kit:
 
 - [ ] **Safety review doc (`SAFETY.md`):** Electrical hazards, voltage/current ratings, fire/thermal risks, mechanical loads, and explicit "unreviewed / not certified" disclaimer until reviewed.
+- [ ] **SDG impact & lifecycle doc (`docs/SDG-IMPACT.md`):** Maps specific UN SDG sub-targets (not just icons), includes a Do No Significant Harm (DNSH) lifecycle check, and states local affordability & limitations honestly.
 - [ ] **Core-only build path:** A builder can filter `BOM.csv` by `category=core` and build a working unit without optional add-ons.
-- [ ] **Local sourcing covered:** Every `core` line in `BOM.csv` has a clear `spec`, `sourcing_tier`, and `local_equivalent`.
+- [ ] **Local sourcing & circularity covered:** Every `core` line in `BOM.csv` has a clear `spec`, `sourcing_tier`, `local_equivalent`, `repairability_note`, `salvage_source`, and `eol_disposal`.
 - [ ] **Wiring & power-up checklist:** `docs/WIRING.md` matches the firmware pinout, and `BUILD-GUIDE.md` ends with a safe, step-by-step first power-up test.
-- [ ] **Automated tests:** Firmware core logic has native unit tests (`pio test -e native`) that run on any PC without hardware attached.
+- [ ] **Open SDG telemetry (if logging/dashboard exists):** `docs/TELEMETRY.md` documents raw telemetry and the `sdg-impact-v1` summary schema with sourced baseline assumptions.
+- [ ] **Automated tests:** Firmware core logic has native unit tests (`pio test -e native`) and dashboard/impact logic has automated tests that run on any PC without hardware attached.
 - [ ] **Parametric CAD:** Any 3D-printed parts expose dimensions as parameters at the top of each `.scad` file and specify non-PLA outdoor filament (PETG/ASA).
+- [ ] **Web discoverability (if `sim/` or web docs exist):** Crawlable initial HTML (never an empty JS root), `<title>`, `<meta description>`, canonical tag, JSON-LD matching visible text, `robots.txt`, and `sitemap.xml`.
 
 ---
 
-## 5. Country Adaptation Checklist
+## 6. Country Adaptation Checklist
 
 To localize a kit for a new country or region:
 
 1. **Language:** Translate `SAFETY.<lang>.md` and `BUILD-GUIDE.<lang>.md` (mark machine-assisted translations clearly until native-reviewed).
 2. **Local regulations:** Add a bullet under Regulatory Flags in `SAFETY.md` noting local power/speed/electrical rules (and flag whether they have been legally verified).
-3. **Local BOM check:** Verify that `local_equivalent` items are available locally and record dated reference prices/currency where helpful.
-4. **Grid / climate parameters:** If the kit includes solar or CO2 estimates, document local grid emissions factor and solar irradiance defaults in `docs/TELEMETRY.md`.
+3. **Local BOM check:** Verify that `local_equivalent` items and `salvage_source` pathways are realistic locally and record dated reference prices/currency where helpful.
+4. **Grid / climate parameters:** If the kit includes solar, water, or CO2 estimates, document local grid emissions factor, baseline assumptions, and solar irradiance defaults in `docs/TELEMETRY.md` and `docs/SDG-IMPACT.md`.

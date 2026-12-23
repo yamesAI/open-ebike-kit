@@ -125,6 +125,13 @@ export function renderFirmwarePage(root: HTMLElement, nav: PortalNavCallbacks): 
             <pre><code id="fw-code-preview"></code></pre>
           </div>
         </div>
+
+        <div class="ebike-honest-note" style="margin-top: 16px;">
+          <strong>⚡ Prefer Zero-Code Flashing?</strong>
+          Use <strong>Raspberry Pi Pico 2</strong> (hold <code>BOOTSEL</code> → drag-and-drop <code>.uf2</code> like a USB stick) or <strong>ESP32</strong> with browser <a href="https://esphome.github.io/esp-web-tools/" target="_blank" rel="noopener">ESP Web Tools ↗</a> / Android <strong>ESPFlash</strong>.
+          <em>Note:</em> Pre-compiled <code>.bin</code>/<code>.uf2</code> release binaries are not yet published on GitHub Releases—download your custom <code>config.h</code> above and compile once with PlatformIO (or ask a local maker space).
+          <button type="button" class="btn-mini" id="fw-go-beginner" style="margin-left: 8px;">Open Beginner Guide &amp; Shop Cards →</button>
+        </div>
       </section>
 
       <!-- GitHub & Hugging Face Open-Source Ecosystem Directory -->
@@ -170,6 +177,7 @@ export function renderFirmwarePage(root: HTMLElement, nav: PortalNavCallbacks): 
     downloadFile('config.h', generateConfigH());
   });
   root.querySelector('#fw-test-sim')!.addEventListener('click', () => nav.openSim('david_solar_trike'));
+  root.querySelector('#fw-go-beginner')?.addEventListener('click', () => nav.navigate('beginner'));
 
   const ecoCats: Array<'All' | EcosystemProject['category']> = [
     'All',

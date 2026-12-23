@@ -9,6 +9,7 @@ import { EbikeController, EbikeElectricalPlant, type ControllerOutputs } from '.
 import { formatEbkLine, RideTracker } from './sim/co2';
 import { MujocoEbikeEngine, type VehicleId } from './sim/mujocoEngine';
 import type { AssemblySimConfig } from './ui/cadAssemblyBuilder';
+import { renderBeginnerGuidePage } from './ui/beginnerGuidePage';
 import { CadStudioController } from './ui/cadStudio';
 import { renderFirmwarePage, renderQcPage } from './ui/firmwareAndQcPages';
 import { OledDisplay, TelemetryChart } from './ui/oledDisplay';
@@ -749,7 +750,7 @@ const navCallbacks: PortalNavCallbacks = {
 
 function renderRoute() {
   const raw = window.location.hash.replace(/^#/, '') || 'home';
-  const validRoutes = ['home', 'sim', 'components', 'cad', 'firmware', 'qc', 'ip-legal', 'build'];
+  const validRoutes = ['home', 'beginner', 'sim', 'components', 'cad', 'firmware', 'qc', 'ip-legal', 'build'];
   const route = validRoutes.includes(raw) ? raw : 'home';
 
   document.querySelectorAll<HTMLAnchorElement>('#site-nav a[data-route]').forEach((a) => {
@@ -777,6 +778,7 @@ function renderRoute() {
   window.scrollTo(0, 0);
 
   if (route === 'home') renderHomePage(pageContent, navCallbacks);
+  else if (route === 'beginner') renderBeginnerGuidePage(pageContent, navCallbacks);
   else if (route === 'components') renderComponentsPage(pageContent, navCallbacks);
   else if (route === 'cad') {
     const p = pendingCadPart;

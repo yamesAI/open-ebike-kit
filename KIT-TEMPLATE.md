@@ -20,9 +20,11 @@ This template defines the standard structure for creating **open-source, economi
 ```text
 <kit-repo>/
 ├── README.md              # 5-minute overview, mission, safety banner, repo map, test commands
+├── START-HERE.md          # Zero-jargon beginner guide (tools, 10-min first win, 🟢/🟡/🔴 steps, photo check)
+├── SHOPPING-GUIDE.md      # Printable "Show This to the Shopkeeper" cards grouped by real local stores
 ├── LICENSE                # MIT (or open hardware license)
 ├── SAFETY.md              # Hazards, ratings, regulatory flags (plus .es/.fr/... translations)
-├── BUILD-GUIDE.md         # Step-by-step build & power-up checklist (plus translations)
+├── BUILD-GUIDE.md         # Full technical build & power-up checklist (plus translations)
 ├── BOM.csv                # Country-adaptable parts list (schema below)
 ├── docs/
 │   ├── WIRING.md          # Mermaid wiring diagram + pinout table
@@ -101,6 +103,8 @@ All exported summaries should follow a portable JSON structure (`sdg-impact-v1`)
 Before publishing a new alternative-energy kit:
 
 - [ ] **Safety review doc (`SAFETY.md`):** Electrical hazards, voltage/current ratings, fire/thermal risks, mechanical loads, and explicit "unreviewed / not certified" disclaimer until reviewed.
+- [ ] **Zero-jargon beginner guide (`START-HERE.md`):** Plain-English overview for complete non-engineers with household tools list, 🟢/🟡/🔴 skill badges, 1-click browser/UF2 firmware install option, 1-action steps, Stop-and-Check micro-tests, and a Phone Photo AI-Check prompt before power-on.
+- [ ] **Shopkeeper sourcing guide (`SHOPPING-GUIDE.md`):** Parts grouped by real local stores with exact clerk-ready wording and "DO NOT BUY IF..." mistake guards.
 - [ ] **SDG impact & lifecycle doc (`docs/SDG-IMPACT.md`):** Maps specific UN SDG sub-targets (not just icons), includes a Do No Significant Harm (DNSH) lifecycle check, and states local affordability & limitations honestly.
 - [ ] **Core-only build path:** A builder can filter `BOM.csv` by `category=core` and build a working unit without optional add-ons.
 - [ ] **Local sourcing & circularity covered:** Every `core` line in `BOM.csv` has a clear `spec`, `sourcing_tier`, `local_equivalent`, `repairability_note`, `salvage_source`, and `eol_disposal`.

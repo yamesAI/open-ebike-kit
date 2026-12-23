@@ -10,11 +10,12 @@ This repository is our first reference kit: open plans (MIT license, see [LICENS
 
 ## Start Here (5-Minute Overview)
 
-1. **Read safety rules first:** [SAFETY.md](SAFETY.md) ([ES](SAFETY.es.md) · [FR](SAFETY.fr.md))
-2. **Source your parts locally:** [BOM.csv](BOM.csv) — filter `category=core` for the simplest, lowest-cost build. Every line lists its `sourcing_tier` and `local_equivalent` so you can buy parts in *any* country without relying on a single store.
-3. **Follow the step-by-step build guide:** [BUILD-GUIDE.md](BUILD-GUIDE.md) ([Español](BUILD-GUIDE.es.md) · [Français](BUILD-GUIDE.fr.md))
-4. **Verify before riding:** run the unit tests below and complete the wheel-off-the-ground checklist in Section 6 of the build guide.
-5. **Want to test a build virtually first?** Try the optional 3D physics simulator in [sim/](sim/) (`https://open-ebike-kit.yamesai.workers.dev`)—a side tool for testing motor/battery/solar combinations before buying hardware.
+1. **New to electronics or hardware?** Start with **[START-HERE.md](START-HERE.md)** (zero-jargon guide with household tools, 🟢/🟡/🔴 skill badges, and a 30-second phone photo safety check).
+2. **Read safety rules first:** [SAFETY.md](SAFETY.md) ([ES](SAFETY.es.md) · [FR](SAFETY.fr.md))
+3. **Where to buy parts locally:** **[SHOPPING-GUIDE.md](SHOPPING-GUIDE.md)** ("Show This to the Shopkeeper" cards grouped by real local stores) or technical [BOM.csv](BOM.csv).
+4. **Follow the full technical build guide:** [BUILD-GUIDE.md](BUILD-GUIDE.md) ([Español](BUILD-GUIDE.es.md) · [Français](BUILD-GUIDE.fr.md))
+5. **Verify before riding:** run the unit tests below and complete the wheel-off-the-ground checklist in Section 6 of the build guide.
+6. **Want to test a build virtually first?** Try the optional 3D physics simulator in [sim/](sim/) (`https://open-ebike-kit.yamesai.workers.dev`)—a side tool for testing motor/battery/solar combinations before buying hardware.
 
 ---
 
@@ -36,8 +37,10 @@ This repository is our first reference kit: open plans (MIT license, see [LICENS
 
 | Path | What it is |
 |---|---|
+| [START-HERE.md](START-HERE.md) | **Complete beginner's guide** (plain English, tools, 10-min first win, photo safety check) |
+| [SHOPPING-GUIDE.md](SHOPPING-GUIDE.md) | Printable **"Show This to the Shopkeeper"** local sourcing cards grouped by shop |
 | [SAFETY.md](SAFETY.md) | Hazards and open safety/legal items ([ES](SAFETY.es.md) · [FR](SAFETY.fr.md)) |
-| [BUILD-GUIDE.md](BUILD-GUIDE.md) | Step-by-step build & power-up guide ([ES](BUILD-GUIDE.es.md) · [FR](BUILD-GUIDE.fr.md)) |
+| [BUILD-GUIDE.md](BUILD-GUIDE.md) | Technical step-by-step build & power-up guide ([ES](BUILD-GUIDE.es.md) · [FR](BUILD-GUIDE.fr.md)) |
 | [BOM.csv](BOM.csv) | Country-adaptable parts list (core vs. optional, sourcing tier, local equivalents, circularity/repair/EoL notes) |
 | [KIT-TEMPLATE.md](KIT-TEMPLATE.md) | Reusable template for creating new open alternative-energy kits (with SDG impact & circularity schema) |
 | [docs/WIRING.md](docs/WIRING.md) | Wiring diagram (Mermaid) for ESP32 and Raspberry Pi variants |

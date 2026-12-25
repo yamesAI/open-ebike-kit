@@ -353,10 +353,12 @@ export function renderBeginnerGuidePage(root: HTMLElement, nav: PortalNavCallbac
         </div>
 
         <div class="ebike-honest-note">
-          <strong>📦 Pre-Compiled Binary Status:</strong> Pre-built <code>.bin</code> and <code>.uf2</code> downloads are <em>not yet published</em> on GitHub Releases for <code>yamesAI/open-ebike-kit</code>. Until v1 binary releases are tagged, use our dropdown customizer to generate your <code>config.h</code> (zero coding!) and ask a local maker space or use PlatformIO (<code>pio run -t upload</code>) to flash once.
+          <strong>📦 Pre-Compiled v1.0.0 Binaries Live!</strong> Ready-to-flash <code>open-ebike-kit-esp32-merged.bin</code> and <code>open-ebike-kit-pico2.uf2</code> releases are published on GitHub Releases and ready for 1-click browser flashing—zero coding required! Need custom wheel size or PAS magnet counts? Use our dropdown <code>config.h</code> customizer below.
           <div style="margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px;">
-            <button type="button" class="btn-primary-coral" id="beg-go-firmware">Open Dropdown config.h Customizer →</button>
-            <button type="button" class="btn-secondary-outline" id="beg-go-build">Open Full Wiring &amp; Build Guide →</button>
+            <a href="https://open-alternative-energy.yamesai.workers.dev/#flasher" target="_blank" rel="noopener" class="btn-primary-coral" style="text-decoration:none;">⚡ Open 1-Click Browser Flasher ↗</a>
+            <a href="https://github.com/yamesAI/open-ebike-kit/releases/tag/v1.0.0" target="_blank" rel="noopener" class="btn-secondary-outline" style="text-decoration:none;">⬇ Download v1.0.0 (.bin / .uf2) ↗</a>
+            <button type="button" class="btn-secondary-outline" id="beg-go-firmware">Customize config.h →</button>
+            <button type="button" class="btn-secondary-outline" id="beg-go-build">Full Wiring Guide →</button>
           </div>
         </div>
       </section>

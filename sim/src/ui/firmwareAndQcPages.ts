@@ -127,9 +127,8 @@ export function renderFirmwarePage(root: HTMLElement, nav: PortalNavCallbacks): 
         </div>
 
         <div class="ebike-honest-note" style="margin-top: 16px;">
-          <strong>⚡ Prefer Zero-Code Flashing?</strong>
-          Use <strong>Raspberry Pi Pico 2</strong> (hold <code>BOOTSEL</code> → drag-and-drop <code>.uf2</code> like a USB stick) or <strong>ESP32</strong> with browser <a href="https://esphome.github.io/esp-web-tools/" target="_blank" rel="noopener">ESP Web Tools ↗</a> / Android <strong>ESPFlash</strong>.
-          <em>Note:</em> Pre-compiled <code>.bin</code>/<code>.uf2</code> release binaries are not yet published on GitHub Releases—download your custom <code>config.h</code> above and compile once with PlatformIO (or ask a local maker space).
+          <strong>⚡ Zero-Code v1.0.0 Flashing is Live!</strong>
+          Flash your <strong>ESP32</strong> in one click via <a href="https://open-alternative-energy.yamesai.workers.dev/#flasher" target="_blank" rel="noopener">our 1-Click Browser Flasher ↗</a> or download the drag-and-drop <strong>Raspberry Pi Pico 2 (<code>.uf2</code>)</strong> binary from <a href="https://github.com/yamesAI/open-ebike-kit/releases/tag/v1.0.0" target="_blank" rel="noopener">GitHub Release v1.0.0 ↗</a>.
           <button type="button" class="btn-mini" id="fw-go-beginner" style="margin-left: 8px;">Open Beginner Guide &amp; Shop Cards →</button>
         </div>
       </section>

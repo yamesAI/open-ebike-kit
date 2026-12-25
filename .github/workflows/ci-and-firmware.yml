@@ -8,6 +8,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   verify-bom-and-python:
     name: Validate BOM.csv & Dashboard Tests
@@ -41,8 +44,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Install PlatformIO
-        run: pip install platformio
+      - name: Install PlatformIO and esptool
+        run: pip install platformio esptool
       - name: Run native C++11 unit tests
         working-directory: firmware
         run: pio test -e native
@@ -52,16 +55,47 @@ jobs:
       - name: Build Raspberry Pi Pico 2 (.uf2) firmware
         working-directory: firmware
         run: pio run -e pico2
-      - name: Stage pre-compiled binaries
+      - name: Merge bootable ESP32 binary & stage Pico 2 UF2
         run: |
           mkdir -p firmware-dist
-          cp firmware/.pio/build/esp32dev/firmware.bin firmware-dist/open-ebike-kit-esp32.bin
+          BOOT_APP0=$(find "$HOME/.platformio/packages" -name "boot_app0.bin" | head -n 1 || true)
+          if [ -n "$BOOT_APP0" ]; then
+            python3 -m esptool --chip esp32 merge-bin \
+              -o firmware-dist/open-ebike-kit-esp32-merged.bin \
+              --flash-mode dio --flash-size 4MB \
+              0x1000 firmware/.pio/build/esp32dev/bootloader.bin \
+              0x8000 firmware/.pio/build/esp32dev/partitions.bin \
+              0xe000 "$BOOT_APP0" \
+              0x10000 firmware/.pio/build/esp32dev/firmware.bin
+          else
+            python3 -m esptool --chip esp32 merge-bin \
+              -o firmware-dist/open-ebike-kit-esp32-merged.bin \
+              --flash-mode dio --flash-size 4MB \
+              0x1000 firmware/.pio/build/esp32dev/bootloader.bin \
+              0x8000 firmware/.pio/build/esp32dev/partitions.bin \
+              0x10000 firmware/.pio/build/esp32dev/firmware.bin
+          fi
           cp firmware/.pio/build/pico2/firmware.uf2 firmware-dist/open-ebike-kit-pico2.uf2
+          ls -lh firmware-dist/
       - name: Upload ESP32 & Pico 2 firmware artifacts
         uses: actions/upload-artifact@v4
         with:
           name: open-ebike-kit-firmware-binaries
           path: firmware-dist/*
+      - name: Publish GitHub Release on version tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          gh release create "$TAG" firmware-dist/* \
+            --title "Open E-Bike Kit $TAG (ESP32 & Pico 2 Pre-Compiled Firmware)" \
+            --notes "Pre-compiled bootable firmware binaries for no-code flashing:
+          - **ESP32 (`open-ebike-kit-esp32-merged.bin`)**: Flash at offset `0x0` via 1-click ESP Web Tools or Android ESPFlash.
+          - **Raspberry Pi Pico 2 (`open-ebike-kit-pico2.uf2`)**: Hold `BOOTSEL`, plug USB, and drag-and-drop onto the `RP2350` drive.
+
+          > Safety Notice: Open-source plans/firmware only (not certified). Read SAFETY.md and test wheel-off-the-ground first." \
+            || gh release upload "$TAG" firmware-dist/* --clobber
 
   simulator-build:
     name: Browser Simulator TypeScript & Vite Build

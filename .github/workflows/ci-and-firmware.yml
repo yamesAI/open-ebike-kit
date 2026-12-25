@@ -1,0 +1,75 @@
+name: CI & Firmware Artifacts (ESP32 + Pico 2)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-bom-and-python:
+    name: Validate BOM.csv & Dashboard Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate 15-column circularity BOM.csv
+        run: |
+          python3 - <<'PY'
+          import csv
+          with open("BOM.csv", newline="", encoding="utf-8") as f:
+              rows = list(csv.reader(f))
+          assert len(rows[0]) == 15, f"Expected 15 cols, got {len(rows[0])}"
+          for i, r in enumerate(rows[1:], start=2):
+              assert len(r) == 15, f"Row {i} has {len(r)} cols"
+          print(f"BOM.csv valid: {len(rows)-1} items x 15 columns")
+          PY
+      - name: Run Python dashboard pytest suite
+        run: |
+          pip install pytest
+          PYTHONPATH=dashboard pytest dashboard
+
+  firmware-tests-and-binaries:
+    name: Firmware Unity Tests & ESP32/Pico 2 Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Run native C++11 unit tests
+        working-directory: firmware
+        run: pio test -e native
+      - name: Build ESP32 (.bin) firmware
+        working-directory: firmware
+        run: pio run -e esp32dev
+      - name: Build Raspberry Pi Pico 2 (.uf2) firmware
+        working-directory: firmware
+        run: pio run -e pico2
+      - name: Stage pre-compiled binaries
+        run: |
+          mkdir -p firmware-dist
+          cp firmware/.pio/build/esp32dev/firmware.bin firmware-dist/open-ebike-kit-esp32.bin
+          cp firmware/.pio/build/pico2/firmware.uf2 firmware-dist/open-ebike-kit-pico2.uf2
+      - name: Upload ESP32 & Pico 2 firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-ebike-kit-firmware-binaries
+          path: firmware-dist/*
+
+  simulator-build:
+    name: Browser Simulator TypeScript & Vite Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - working-directory: sim
+        run: npm ci && npm run build

@@ -14,10 +14,11 @@ This repository is our first reference kit: open plans (MIT license, see [LICENS
 
 1. **New to electronics or hardware?** Start with **[START-HERE.md](START-HERE.md)** (zero-jargon guide with household tools, 🟢/🟡/🔴 skill badges, and a 30-second phone photo safety check).
 2. **Read safety rules first:** [SAFETY.md](SAFETY.md) ([ES](SAFETY.es.md) · [FR](SAFETY.fr.md))
-3. **Where to buy parts locally:** **[SHOPPING-GUIDE.md](SHOPPING-GUIDE.md)** ("Show This to the Shopkeeper" cards grouped by real local stores) or technical [BOM.csv](BOM.csv).
+3. **Where to buy parts locally:** **[SHOPPING-GUIDE.md](SHOPPING-GUIDE.md)** (printable **EN / ES / FR "Show This to the Shopkeeper"** cards grouped by real local stores + detailed BOM item cards) or technical [BOM.csv](BOM.csv).
 4. **Follow the full technical build guide:** [BUILD-GUIDE.md](BUILD-GUIDE.md) ([Español](BUILD-GUIDE.es.md) · [Français](BUILD-GUIDE.fr.md))
 5. **Verify before riding:** run the unit tests below and complete the wheel-off-the-ground checklist in Section 6 of the build guide.
-6. **Want to test a build virtually first?** Try the optional 3D physics simulator in [sim/](sim/) (`https://open-ebike-kit.yamesai.workers.dev`)—a side tool for testing motor/battery/solar combinations before buying hardware.
+6. **Running a bike-shop conversion service or 2-day community build workshop?** See **[docs/COOP-WORKSHOP.md](docs/COOP-WORKSHOP.md)** (neighborhood micro-enterprise model, maintenance schedule, and workshop outline).
+7. **Want to test a build virtually first?** Try the optional 3D physics simulator in [sim/](sim/) (`https://open-ebike-kit.yamesai.workers.dev`)—a side tool for testing motor/battery/solar combinations before buying hardware.
 
 ---
 
@@ -40,11 +41,12 @@ This repository is our first reference kit: open plans (MIT license, see [LICENS
 | Path | What it is |
 |---|---|
 | [START-HERE.md](START-HERE.md) | **Complete beginner's guide** (plain English, tools, 10-min first win, photo safety check) |
-| [SHOPPING-GUIDE.md](SHOPPING-GUIDE.md) | Printable **"Show This to the Shopkeeper"** local sourcing cards grouped by shop |
+| [SHOPPING-GUIDE.md](SHOPPING-GUIDE.md) | Printable **EN / ES / FR "Show This to the Shopkeeper"** local sourcing cards + detailed BOM reference |
 | [SAFETY.md](SAFETY.md) | Hazards and open safety/legal items ([ES](SAFETY.es.md) · [FR](SAFETY.fr.md)) |
 | [BUILD-GUIDE.md](BUILD-GUIDE.md) | Technical step-by-step build & power-up guide ([ES](BUILD-GUIDE.es.md) · [FR](BUILD-GUIDE.fr.md)) |
 | [BOM.csv](BOM.csv) | Country-adaptable parts list (core vs. optional, sourcing tier, local equivalents, circularity/repair/EoL notes) |
 | [KIT-TEMPLATE.md](KIT-TEMPLATE.md) | Reusable template for creating new open alternative-energy kits (with SDG impact & circularity schema) |
+| [docs/COOP-WORKSHOP.md](docs/COOP-WORKSHOP.md) | Neighborhood bike-shop & youth micro-enterprise conversion model, maintenance schedule & 2-day workshop outline |
 | [docs/WIRING.md](docs/WIRING.md) | Wiring diagram (Mermaid) for ESP32 and Raspberry Pi variants |
 | [docs/VESC-CONFIG.md](docs/VESC-CONFIG.md) | VESC Tool settings (verify on hardware) |
 | [docs/TELEMETRY.md](docs/TELEMETRY.md) | Telemetry line protocol, CO2 estimate method, and `sdg-impact-v1` summary schema |
